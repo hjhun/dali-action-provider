@@ -1,0 +1,55 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Settings_Open",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Open TV Settings at a menu_id from Settings_Search, or its first screen if omitted. With no menuId, Settings returns to its first screen and stays open. Set focusOnly to show an item's help text instead of entering it. Switch-style items (\"title.switch\", \"title.switch.description\", or a \"switch\" setting UI) are always opened with focus only, never entered, so their on/off value is not toggled. To change a value, use Settings_SetValue.",
+  "keyword": [
+    "menu"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "menuId": {
+        "type": "string",
+        "description": "Target TV menu ID returned by Tv_Tizen.Action.Plugin.Settings_Search, including an ugitem, which Settings_SetValue cannot change. Omit to open the first screen of Settings."
+      },
+      "focusOnly": {
+        "type": "boolean",
+        "description": "true: open the menu with focus on the item without entering it, so its help text is shown; use when the user asks what a setting is. false or omitted: enter the item. Ignored when menuId is omitted."
+      }
+    },
+    "required": []
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success (whether Settings will be shown) and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when Settings will be shown on screen, including when it is already open and stays open; false when the arguments are invalid, the launch failed, or Settings cannot be shown (for example in ambient, hotel, or exhibition mode, or no reply from the Settings app)"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Cause of the failure when Success is false"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libsettings-plugin-actions.so"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Settings_Search",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Find TV Settings items by keyword. Use it to read or change any TV setting that has no action of its own. Returns up to 10 items, each with its menu_id and, in description, the allowed values to use with Settings_SetValue",
+  "keyword": [
+    "picture mode",
+    "brightness",
+    "sound mode",
+    "sound output",
+    "network",
+    "wifi",
+    "sleep timer",
+    "energy saving",
+    "software update",
+    "language",
+    "accessibility",
+    "subtitle",
+    "reset",
+    "auracast",
+    "parental controls",
+    "device care"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Keyword for the Settings item, in the TV menu language if known from an earlier Reason, otherwise in the language of the user's request. Items are matched by display name and help text in the TV menu language, and by menu_id in English. If the results do not include the item, search again in the menu language given in Reason"
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success (whether the search ran, not whether it found anything) and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the search ran, including when nothing matched; false when it could not run (invalid query, Settings app not reachable, timeout)"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "On success, the number of matches (with the total when more than 10 matched) or that nothing matched, followed by the TV menu language; cause of the failure otherwise"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "array",
+        "description": "Matching Settings items, at most 10, most relevant first (an exact menu_id or display name match comes first); empty when nothing matched or the search failed",
+        "items": {
+          "type": "object",
+          "properties": {
+            "menu_id": {
+              "type": "string",
+              "description": "Menu ID to pass as menuId to Settings_Open, Settings_GetValue and Settings_SetValue"
+            },
+            "display_name": {
+              "type": "string",
+              "description": "Name of the item as shown in the TV Settings menu"
+            },
+            "description": {
+              "type": "string",
+              "description": "Item details separated by '; ': EnableStatus (Enabled/Disabled with its reason), Category, ParentMenuID, HelpText, current value and valueName, then one of: AllowedValueList(Visible): [{value, valueName, EnableStatus}, ...] for an option item, Slider [MinValue, MaxValue, StepValue] for a numeric item, ChildItemList(Visible) for an item with sub-items, or 'This is ugitem' for an item that only opens a page. Pass the value field (not valueName) of an Enabled AllowedValueList entry, or a number in the Slider range, to Settings_SetValue; an item with a ChildItemList has no value of its own (use a child menuid), and an ugitem can only be opened with Settings_Open"
+            }
+          },
+          "required": [
+            "menu_id",
+            "display_name",
+            "description"
+          ]
+        }
+      }
+    },
+    "required": [
+      "return",
+      "result"
+    ]
+  },
+  "details": {
+    "pluginPath": "libsettings-plugin-actions.so"
+  }
+}

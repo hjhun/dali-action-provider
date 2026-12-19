@@ -1,0 +1,86 @@
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+#include <sstream>
+#include <stdexcept>
+
+#include "plugin_common/plugin_abi.h"
+
+namespace plugin_common {
+namespace {
+
+Json::Value ParseJson(const char* raw) {
+  Json::CharReaderBuilder b;
+  Json::Value root;
+  std::string errs;
+  std::istringstream iss(raw);
+  EXPECT_TRUE(Json::parseFromStream(b, iss, &root, &errs));
+  return root;
+}
+
+TEST(PluginAbiTest, ValidRequestAndResponseEnvelope) {
+  const char* req = R"({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "params": {
+      "name": "Tv_Tizen.Action.Plugin.Settings_GetValue",
+      "arguments": { "menuId": "picture.brightness" }
+    },
+    "__K_ACTION_CALLER": { "appid": "org.tizen.test", "pid": 42, "uid": 5001 }
+  })";
+
+  char* result = nullptr;
+  const int rc = ExecutePluginAction(req, &result, [](const PluginRequest& r) {
+    EXPECT_EQ(r.action_name, "Tv_Tizen.Action.Plugin.Settings_GetValue");
+    EXPECT_EQ(r.arguments["menuId"].asString(), "picture.brightness");
+    EXPECT_EQ(r.caller["appid"].asString(), "org.tizen.test");
+    Json::Value payload(Json::objectValue);
+    payload["value"] = "50";
+    payload["valueName"] = "50";
+    return PluginResponse::Ok(payload);
+  });
+  EXPECT_EQ(rc, 0);
+  ASSERT_NE(result, nullptr);
+  const Json::Value json = ParseJson(result);
+  std::free(result);
+
+  EXPECT_TRUE(json["return"]["Success"].asBool());
+  EXPECT_EQ(json["return"]["Reason"].asString(), "");
+  EXPECT_EQ(json["result"]["value"].asString(), "50");
+}
+
+TEST(PluginAbiTest, NegativeInputsAndExceptionHandling) {
+  char* result = nullptr;
+  EXPECT_EQ(ExecutePluginAction(nullptr, &result, {}), -1);
+  ASSERT_NE(result, nullptr);
+  EXPECT_FALSE(ParseJson(result)["return"]["Success"].asBool());
+  std::free(result);
+
+  result = nullptr;
+  EXPECT_EQ(ExecutePluginAction("{not json", &result, {}), -1);
+  ASSERT_NE(result, nullptr);
+  EXPECT_FALSE(ParseJson(result)["return"]["Success"].asBool());
+  std::free(result);
+
+  result = nullptr;
+  EXPECT_EQ(ExecutePluginAction(R"({"params":{}})", &result, {}), -1);
+  ASSERT_NE(result, nullptr);
+  EXPECT_FALSE(ParseJson(result)["return"]["Success"].asBool());
+  std::free(result);
+
+  result = nullptr;
+  const int rc =
+      ExecutePluginAction(R"({"params":{"name":"boom","arguments":{}}})",
+                          &result, [](const PluginRequest&) -> PluginResponse {
+                            throw std::runtime_error("kaboom");
+                          });
+  EXPECT_EQ(rc, -1);
+  ASSERT_NE(result, nullptr);
+  const Json::Value err = ParseJson(result);
+  std::free(result);
+  EXPECT_FALSE(err["return"]["Success"].asBool());
+  EXPECT_EQ(err["return"]["Reason"].asString(), "kaboom");
+}
+
+}  // namespace
+}  // namespace plugin_common

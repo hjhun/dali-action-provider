@@ -1,0 +1,48 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_ConnectQSymphony",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Turn on Q-Symphony so a Samsung soundbar plays audio together with the TV, using the connection already configured; opens the Q-Symphony settings screen when none is configured",
+  "keyword": [
+    "qsymphony",
+    "soundbar",
+    "connect"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "Whether the qsymphony connection was successful."
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Reason for failure, if any. When the QSymphony setup screen was opened instead of connecting, that is reported here."
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libnetworkspeaker-plugin-actions.so"
+  }
+}

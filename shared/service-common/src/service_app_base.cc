@@ -1,0 +1,158 @@
+#include "service_common/service_app_base.h"
+
+#include "action_common/oneui_app_base.h"
+
+#ifdef SERVICE_COMMON_WITH_TIZEN
+#include <app_common.h>
+#include <dlog.h>
+#endif
+
+namespace service_common {
+namespace {
+
+#ifdef SERVICE_COMMON_WITH_TIZEN
+constexpr const char* kLogTag = "ONEUI_SVC_BASE";
+
+bool CbCreate(void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  return self && self->HandleCreate();
+}
+
+void CbTerminate(void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleTerminate();
+  }
+}
+
+void CbAppControl(app_control_h app_control, void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleAppControl(app_control);
+  }
+}
+
+void CbLowMemory(app_event_info_h info, void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleLowMemory(info);
+  }
+}
+
+void CbLowBattery(app_event_info_h info, void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleLowBattery(info);
+  }
+}
+
+void CbLangChanged(app_event_info_h info, void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleLanguageChanged(info);
+  }
+}
+
+void CbRegionChanged(app_event_info_h info, void* user_data) {
+  auto* self = static_cast<ServiceAppBase*>(user_data);
+  if (self) {
+    self->HandleRegionFormatChanged(info);
+  }
+}
+#endif
+
+}  // namespace
+
+ServiceAppBase::ServiceAppBase(std::string package_id)
+    : package_id_(std::move(package_id)) {}
+
+ServiceAppBase::~ServiceAppBase() {
+  if (state_ == ServiceLifecycleState::kCreated) {
+    HandleTerminate();
+  }
+}
+
+bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
+  if (state_ == ServiceLifecycleState::kCreated) {
+    return true;
+  }
+  const std::string db_path =
+      db_path_override.empty()
+          ? action_common::ResolveSharedStateDbPath(package_id_)
+          : db_path_override;
+  if (!state_store_.Open(db_path)) {
+#ifdef SERVICE_COMMON_WITH_TIZEN
+    dlog_print(DLOG_ERROR, kLogTag, "Failed to open StateStore at %s: %s",
+               db_path.c_str(), state_store_.LastError().c_str());
+#endif
+    state_ = ServiceLifecycleState::kFailed;
+    return false;
+  }
+  if (!OnServiceCreate()) {
+    state_store_.Close();
+    state_ = ServiceLifecycleState::kFailed;
+    return false;
+  }
+  state_ = ServiceLifecycleState::kCreated;
+  return true;
+}
+
+void ServiceAppBase::HandleTerminate() {
+  if (state_ != ServiceLifecycleState::kCreated) {
+    return;
+  }
+  OnServiceTerminate();
+  state_store_.Close();
+  state_ = ServiceLifecycleState::kTerminated;
+}
+
+int ServiceAppBase::Run(int argc, char** argv) {
+#ifdef SERVICE_COMMON_WITH_TIZEN
+  service_app_lifecycle_callback_s cb{};
+  cb.create = CbCreate;
+  cb.terminate = CbTerminate;
+  cb.app_control = CbAppControl;
+
+  app_event_handler_h handlers[5] = {};
+  service_app_add_event_handler(&handlers[0], APP_EVENT_LOW_BATTERY,
+                                CbLowBattery, this);
+  service_app_add_event_handler(&handlers[1], APP_EVENT_LOW_MEMORY, CbLowMemory,
+                                this);
+  service_app_add_event_handler(&handlers[2], APP_EVENT_LANGUAGE_CHANGED,
+                                CbLangChanged, this);
+  service_app_add_event_handler(&handlers[3], APP_EVENT_REGION_FORMAT_CHANGED,
+                                CbRegionChanged, this);
+  const int rc = service_app_main(argc, argv, &cb, this);
+  for (auto* h : handlers) {
+    if (h != nullptr) {
+      service_app_remove_event_handler(h);
+    }
+  }
+  return rc;
+#else
+  (void)argc;
+  (void)argv;
+  return HandleCreate() ? 0 : -1;
+#endif
+}
+
+#ifdef SERVICE_COMMON_WITH_TIZEN
+void ServiceAppBase::HandleAppControl(app_control_h app_control) {
+  OnAppControl(app_control);
+}
+
+void ServiceAppBase::HandleLowMemory(app_event_info_h /*event_info*/) {}
+void ServiceAppBase::HandleLowBattery(app_event_info_h /*event_info*/) {}
+
+void ServiceAppBase::HandleLanguageChanged(app_event_info_h event_info) {
+  char* lang = nullptr;
+  if (app_event_get_language(event_info, &lang) == APP_ERROR_NONE && lang) {
+    OnLocaleChanged(lang);
+    free(lang);
+  }
+}
+
+void ServiceAppBase::HandleRegionFormatChanged(app_event_info_h /*info*/) {}
+#endif
+
+}  // namespace service_common

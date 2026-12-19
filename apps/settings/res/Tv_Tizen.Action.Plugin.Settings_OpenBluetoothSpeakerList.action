@@ -1,0 +1,44 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_OpenBluetoothSpeakerList",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Open the TV's Bluetooth speaker list screen showing paired Bluetooth audio devices and nearby ones available to pair; use it to let the user pick one device by name when several devices with different names match the request, or to let the user pair a new device when no paired device matches",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "return"
+    ],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "required": [
+          "Success",
+          "Reason"
+        ],
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the screen was opened; false when it could not be opened"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Why Success is false or nothing changed, and what to do next"
+          }
+        }
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libaction-settings-bluetooth-speaker.so"
+  }
+}

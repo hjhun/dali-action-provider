@@ -1,0 +1,61 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_DisconnectWifiSpeaker",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Disconnect the currently connected Wi-Fi (multiroom) speaker",
+  "keyword": [
+    "wifi speaker",
+    "multiroom speaker",
+    "disconnect",
+    "turn off",
+    "stop"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "Whether the disconnection was successful"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Reason for failure, if any"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "description": "Present when Success is true",
+        "properties": {
+          "SoundOutput": {
+            "type": "string",
+            "description": "Display name of the device now playing audio; use it when answering the user"
+          }
+        },
+        "required": [
+          "SoundOutput"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libnetworkspeaker-plugin-actions.so"
+  }
+}

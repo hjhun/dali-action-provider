@@ -1,0 +1,67 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_DisconnectBluetoothSpeaker",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Disconnect the Bluetooth link of paired Bluetooth audio devices; with speaker.Address from Tv_Tizen.Action.Plugin.Settings_GetPairedBluetoothSpeakers it disconnects that device only, without input every connected Bluetooth audio device; the devices stay paired",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+      "speaker": {
+        "type": "object",
+        "description": "The device to disconnect, as returned by Tv_Tizen.Action.Plugin.Settings_GetPairedBluetoothSpeakers; only Address is read. Leave out to disconnect every connected Bluetooth speaker",
+        "required": [
+          "Address"
+        ],
+        "properties": {
+          "Address": {
+            "type": "string",
+            "description": "Bluetooth device address in XX:XX:XX:XX:XX:XX form"
+          }
+        }
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "return"
+    ],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "required": [
+          "Success",
+          "Reason"
+        ],
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the Bluetooth link of the requested devices is down, checked after the disconnection ends; false when they could not be disconnected"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Why Success is false or nothing changed, and what to do next"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "description": "Where the TV sound plays after the disconnection; present only when Success is true",
+        "required": [],
+        "properties": {
+          "SoundOutput": {
+            "type": "string",
+            "description": "Name of the sound output device in use once the TV has switched the output, as the TV lists it; absent when the switch did not finish in time"
+          }
+        }
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libaction-settings-bluetooth-speaker.so"
+  }
+}

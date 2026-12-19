@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.settings" version="0.1.0">
+    <profile name="common"/>
+    <label>Settings</label>
+
+    <ui-application appid="org.tizen.dali.settings" exec="dali-settings-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>Settings</label>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_ConnectBluetoothSpeaker.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_ConnectQSymphony.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_ConnectWifiSpeaker.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_DisconnectBluetoothSpeaker.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_DisconnectQSymphony.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_DisconnectWifiSpeaker.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_GetPairedBluetoothSpeakers.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_GetValue.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_Open.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_OpenBluetoothSpeakerList.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_Search.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Settings_SetValue.action"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_OpenBluetoothSpeakerList"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_OpenBluetoothDeviceList"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.settings.service" exec="dali-settings-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>Settings Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_GetPairedBluetoothDevices"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_ScanBluetoothDevices"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_ConnectBluetoothDevice"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_ConnectLastBluetoothSpeakers"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_DisconnectBluetoothDevice"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Settings_UnpairBluetoothDevice"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+    </privileges>
+</manifest>

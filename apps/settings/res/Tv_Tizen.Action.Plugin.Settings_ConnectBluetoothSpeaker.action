@@ -1,0 +1,98 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_ConnectBluetoothSpeaker",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Switch the TV sound output to a paired Bluetooth audio device, connecting it first when needed, and report the result once the connection ends; with speaker.Address from Tv_Tizen.Action.Plugin.Settings_GetPairedBluetoothSpeakers it uses that device, without input it uses the devices the TV was last connected to (one, or two for dual output)",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+      "speaker": {
+        "type": "object",
+        "description": "The device to connect, as returned by Tv_Tizen.Action.Plugin.Settings_GetPairedBluetoothSpeakers; only Address is read. Leave out to reconnect the speakers the TV was last connected to, both of them for dual output; leave it out as well when the device the user names has LastConnected true. If several devices match, let the user choose by name with Tv_Tizen.Action.Plugin.Settings_OpenBluetoothSpeakerList; if they share the same name, connect them one at a time and confirm with the user",
+        "required": [
+          "Address"
+        ],
+        "properties": {
+          "Address": {
+            "type": "string",
+            "description": "Bluetooth device address in XX:XX:XX:XX:XX:XX form"
+          }
+        }
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "multi",
+          "replace"
+        ],
+        "description": "What to do with other Bluetooth speakers already connected: multi plays the sound on this speaker and the connected one together, up to two speakers; replace disconnects the connected ones first"
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "return",
+      "result"
+    ],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "required": [
+          "Success",
+          "Reason"
+        ],
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the sound output is on the requested device, or on one of two for dual output; false when it is not, including when the request was rejected"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Why Success is false or nothing changed, and what to do next"
+          }
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Bluetooth speakers connected when the action ends, on failure too; with rejected: these are the speakers already connected, and their Address can be passed to Tv_Tizen.Action.Plugin.Settings_DisconnectBluetoothSpeaker",
+        "items": {
+          "type": "object",
+          "description": "A paired Bluetooth audio device: Address identifies it, Name labels it, Connected says whether its audio link is up, LastConnected marks the devices the TV was last connected to, Kind tells what kind of device it is",
+          "required": [
+            "Address"
+          ],
+          "properties": {
+            "Address": {
+              "type": "string",
+              "description": "Bluetooth device address in XX:XX:XX:XX:XX:XX form"
+            },
+            "Name": {
+              "type": "string",
+              "description": "Device name as the TV lists it"
+            },
+            "Connected": {
+              "type": "boolean",
+              "description": "True when the device's audio (A2DP) link is connected"
+            },
+            "LastConnected": {
+              "type": "boolean",
+              "description": "True for the devices the TV was last connected to, one or two for dual output; Tv_Tizen.Action.Plugin.Settings_ConnectBluetoothSpeaker without speaker reconnects these"
+            },
+            "Kind": {
+              "type": "string",
+              "description": "Device kind as the TV classifies it, such as speaker, headphones, buds or soundbar"
+            }
+          }
+        }
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libaction-settings-bluetooth-speaker.so"
+  }
+}

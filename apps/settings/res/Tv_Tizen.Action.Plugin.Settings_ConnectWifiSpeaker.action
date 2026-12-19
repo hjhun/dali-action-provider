@@ -1,0 +1,67 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Settings_ConnectWifiSpeaker",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Connect a Wi-Fi (multiroom) speaker by SpeakerID",
+  "keyword": [
+    "wifi speaker",
+    "multiroom speaker",
+    "connect"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "SpeakerID": {
+        "type": "integer",
+        "description": "The value field of a Wi-Fi speaker entry in the AllowedValueList of the soundoutput item returned by Tv_Tizen.Action.Plugin.Settings_Search"
+      }
+    },
+    "required": [
+      "SpeakerID"
+    ]
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "Whether the requested speaker was connected successfully."
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Reason for failure, if any"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "description": "Present when Success is true",
+        "properties": {
+          "SoundOutput": {
+            "type": "string",
+            "description": "Display name of the device now playing audio; use it when answering the user"
+          }
+        },
+        "required": [
+          "SoundOutput"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libnetworkspeaker-plugin-actions.so"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Settings_GetValue",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Get the current value of a TV Settings item by a menu_id from Settings_Search. Returns the raw value and the valueName shown on screen",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "menuId": {
+        "type": "string",
+        "description": "menu_id of the item, taken from a Tv_Tizen.Action.Plugin.Settings_Search result"
+      }
+    },
+    "required": [
+      "menuId"
+    ]
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success (whether the value was read) and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the value was read; false when the menuId is invalid, not found or hidden, or the value could not be read"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Empty on success; cause of the failure otherwise"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "description": "Current value of the item; both fields are empty strings when Success is false",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "Raw value, matching a value in Search's AllowedValueList (e.g. '0', '1', 'true') or a number within its Slider range"
+          },
+          "valueName": {
+            "type": "string",
+            "description": "Name of the value as shown on screen (e.g. 'Standard', 'Dynamic'); use it when answering the user"
+          }
+        },
+        "required": [
+          "value",
+          "valueName"
+        ]
+      }
+    },
+    "required": [
+      "return",
+      "result"
+    ]
+  },
+  "details": {
+    "pluginPath": "libsettings-plugin-actions.so"
+  }
+}

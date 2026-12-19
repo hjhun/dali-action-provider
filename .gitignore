@@ -1,0 +1,13 @@
+build/
+build-*/
+.work/
+*.tpk
+*.rpk
+*.o
+*.a
+*.so
+*.so.*
+__pycache__/
+*.pyc
+.DS_Store
+verification/tmp/

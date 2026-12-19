@@ -1,0 +1,53 @@
+{
+  "name": "Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom",
+  "type": "appControl",
+  "category": "Tizen.Action.Settings",
+  "description": "Set the magnification screen zoom percentage from 110% to 200%, or use 100% to disable magnification and terminate the Graphic Zoom application",
+  "inputSchema": {
+    "type": "object",
+    "required": [
+      "percentage"
+    ],
+    "properties": {
+      "percentage": {
+        "type": "string",
+        "description": "Value of percentage of zoom to be applied to screen with possible values 100, 110, 120, 130, 140, 150, 160, 170, 180, 190 and 200. The value 100 disables the magnification feature and terminates the Graphic Zoom application (values from 100 to less than 110 are treated as 100)."
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": [
+      "return",
+      "CurrentZoomLevel"
+    ],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result of the action.",
+        "required": [
+          "Success",
+          "Reason"
+        ],
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "Whether the zoom percentage was applied successfully."
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Failure reason. Empty string on success."
+          }
+        }
+      },
+      "CurrentZoomLevel": {
+        "type": "string",
+        "description": "Current zoom percentage of the screen after the action, e.g. \"150\". Value is 100 when the magnification is disabled."
+      }
+    }
+  },
+  "details": {
+    "appid": "org.tizen.dali.settings"
+  }
+}

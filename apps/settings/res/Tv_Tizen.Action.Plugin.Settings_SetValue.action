@@ -1,0 +1,71 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Settings_SetValue",
+  "type": "plugin",
+  "category": "Tizen.Action.Settings",
+  "description": "Set a TV Settings item. Take menuId and value from Settings_Search: value must be an enabled value in its AllowedValueList or within its Slider range. Never guess a value",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "menuId": {
+        "type": "string",
+        "description": "menu_id of the item, taken from a Tv_Tizen.Action.Plugin.Settings_Search result"
+      },
+      "value": {
+        "type": "string",
+        "description": "value field (not valueName) of an enabled entry in that item's AllowedValueList(Visible) from Tv_Tizen.Action.Plugin.Settings_Search, or a number within its Slider range as a string (e.g. '25')"
+      }
+    },
+    "required": [
+      "menuId",
+      "value"
+    ]
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper carrying Success (whether the value was set) and Reason",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the value was set; false when the arguments are invalid, the item is not found, hidden or disabled, the value is not allowed, or setting failed"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Empty on success, or a note when the value could not be read back; on failure the cause, including the available values or the valid range when the value was not allowed"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "description": "Value of the item read back after setting; present only when Success is true and the read-back succeeded",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "Raw value the item has after setting; differs from the requested value when the setting did not take effect"
+          },
+          "valueName": {
+            "type": "string",
+            "description": "Name of that value as shown on screen; use it when answering the user"
+          }
+        },
+        "required": [
+          "value",
+          "valueName"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libsettings-plugin-actions.so"
+  }
+}
