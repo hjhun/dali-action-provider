@@ -6,6 +6,7 @@
 
 #include "action_common/annotated_view_registry.h"
 #include "action_common/state_store.h"
+#include "action_common/tidl_worker_host.h"
 #include "oneui_dali/tokens.h"
 
 #ifdef ACTION_COMMON_WITH_DALI
@@ -44,7 +45,7 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
 
  protected:
   // Calls OnUiCreate() after opening StateStore, initializing OneUiStrings from
-  // system locale, and starting StateWatcher.
+  // the process locale, starting StateWatcher and the TIDL worker thread.
   bool OnCreate() override;
   void OnTerminate() override;
   void OnLanguageChanged(const Dali::String& language) override;
@@ -59,6 +60,15 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
   // Call before Run().
   void ConfigureOneUi();
 
+  // Creates TIDL stubs (and their worker-side models) on the tizen-core TIDL
+  // worker thread so rpc-port requests never run on the DALi main loop. The
+  // installer receives the worker-owned StateStore. Stub handlers must not
+  // touch DALi objects; use PostToUi() for UI effects.
+  bool InstallTidlBindings(const TidlWorkerHost::Installer& installer);
+
+  // Marshals fn onto the DALi/GLib main loop. Dropped after OnTerminate().
+  void PostToUi(std::function<void()> fn);
+
  private:
   std::string package_id_;
   oneui_dali::OneUiTokens tokens_;
@@ -68,7 +78,10 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
   StateWatcher state_watcher_;
   uint64_t last_seen_generation_ = 0;
   std::shared_ptr<std::atomic<bool>> alive_;
+  std::atomic<bool> state_sync_pending_{false};
   Dali::ConnectionTracker focus_tracker_;
+  // Declared last: stopped before the registry/store it serves are destroyed.
+  TidlWorkerHost tidl_host_{"tidl-worker"};
 };
 #endif
 

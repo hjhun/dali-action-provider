@@ -4,6 +4,7 @@ option(ACTION_COMMON_WITH_DALI "Build OneUiAppBase with DALi & dali-application"
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
+pkg_check_modules(TIZEN_CORE REQUIRED IMPORTED_TARGET tizen-core)
 find_package(Threads REQUIRED)
 
 add_library(action-common STATIC
@@ -11,6 +12,8 @@ add_library(action-common STATIC
   src/state_store.cc
   src/trace_log.cc
   src/oneui_app_base.cc
+  src/tidl_worker_host.cc
+  src/tizen_core_worker.cc
 )
 target_include_directories(action-common PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -20,6 +23,7 @@ target_compile_options(action-common PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(action-common PUBLIC
   oneui-dali
   PkgConfig::SQLITE3
+  PkgConfig::TIZEN_CORE
   Threads::Threads
 )
 
@@ -42,4 +46,11 @@ if(BUILD_TESTING)
   target_link_libraries(action-common-tests PRIVATE action-common GTest::gtest_main)
   target_compile_options(action-common-tests PRIVATE -Wall -Wextra -Werror)
   add_test(NAME action-common-tests COMMAND action-common-tests)
+
+  pkg_check_modules(TEST_GLIB2 REQUIRED IMPORTED_TARGET glib-2.0)
+  add_executable(action-common-worker-tests tests/tidl_worker_test.cc)
+  target_link_libraries(action-common-worker-tests PRIVATE
+    action-common PkgConfig::TEST_GLIB2 GTest::gtest_main)
+  target_compile_options(action-common-worker-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME action-common-worker-tests COMMAND action-common-worker-tests)
 endif()

@@ -71,6 +71,7 @@ OneUiAppBase::OneUiAppBase(int argc, char** argv, std::string package_id,
 
 OneUiAppBase::~OneUiAppBase() {
   alive_->store(false);
+  tidl_host_.Stop();
   state_watcher_.Stop();
   oneui_dali::SetUiTraceCallback(nullptr);
 }
@@ -83,6 +84,7 @@ void OneUiAppBase::ConfigureOneUi() {
 
 bool OneUiAppBase::OnCreate() {
   SetTraceAppId(package_id_);
+  strings_.SetLocaleFromEnvironment();
   const std::string db_path = ResolveSharedStateDbPath(package_id_);
   if (!state_store_.Open(db_path)) {
     TraceErr("state_reload_err", "state.db", state_store_.LastError());
@@ -94,29 +96,32 @@ bool OneUiAppBase::OnCreate() {
   TraceOk("state_reload_ok", "state.db",
           "gen=" + std::to_string(last_seen_generation_));
 
-  const std::string db_copy = db_path;
-  auto alive = alive_;
-  state_watcher_.Start(db_copy, [this, alive]() {
-    if (!alive->load()) {
+  state_watcher_.Start(db_path, [this]() {
+    // Coalesce inotify bursts (db + -wal writes) into one generation check.
+    if (state_sync_pending_.exchange(true)) {
       return;
     }
-    auto* ctx = new IdleNotifyCtx{
-        alive,
-        [this]() {
-          const uint64_t current = state_store_.Generation();
-          if (current != last_seen_generation_) {
-            last_seen_generation_ = current;
-            TraceOk("ui_state_synced", "state.db",
-                    "gen=" + std::to_string(current));
-            OnExternalStateChanged();
-          }
-        },
-    };
-    g_idle_add(&DispatchIdleNotify, ctx);
+    PostToUi([this]() {
+      state_sync_pending_.store(false);
+      const uint64_t current = state_store_.Generation();
+      if (current != last_seen_generation_) {
+        last_seen_generation_ = current;
+        TraceOk("ui_state_synced", "state.db",
+                "gen=" + std::to_string(current));
+        OnExternalStateChanged();
+      }
+    });
   });
+
+  if (!tidl_host_.Start(db_path)) {
+    TraceErr("ui_created", package_id_, "tidl_worker_start_failed");
+    state_watcher_.Stop();
+    return false;
+  }
 
   if (!OnUiCreate()) {
     TraceErr("ui_created", package_id_, "OnUiCreate_failed");
+    tidl_host_.Stop();
     state_watcher_.Stop();
     return false;
   }
@@ -144,8 +149,22 @@ bool OneUiAppBase::OnCreate() {
   return true;
 }
 
+bool OneUiAppBase::InstallTidlBindings(
+    const TidlWorkerHost::Installer& installer) {
+  return tidl_host_.Install(installer);
+}
+
+void OneUiAppBase::PostToUi(std::function<void()> fn) {
+  if (!fn || !alive_->load()) {
+    return;
+  }
+  g_idle_add(&DispatchIdleNotify, new IdleNotifyCtx{alive_, std::move(fn)});
+}
+
 void OneUiAppBase::OnTerminate() {
   alive_->store(false);
+  // Join the TIDL worker before UI objects that its handlers reference die.
+  tidl_host_.Stop();
   state_watcher_.Stop();
   state_store_.Close();
   TraceOk("ui_terminated", package_id_, "");
