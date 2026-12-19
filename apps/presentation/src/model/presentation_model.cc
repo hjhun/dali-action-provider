@@ -2,129 +2,220 @@
 
 #include <sqlite3.h>
 
+#include <ctime>
+#include <sstream>
+
 namespace presentation_domain {
 namespace {
 
-constexpr const char kSchemaSql[] = R"(
-CREATE TABLE IF NOT EXISTS action_log (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  action_name TEXT NOT NULL,
-  detail      TEXT NOT NULL,
-  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
-);
-)";
+std::string NowIso() {
+  std::time_t now = std::time(nullptr);
+  char buf[32] = {};
+  std::tm tm_buf{};
+  gmtime_r(&now, &tm_buf);
+  std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &tm_buf);
+  return buf;
+}
 
-std::string ReadColText(sqlite3_stmt* stmt, int col) {
-  const unsigned char* txt = sqlite3_column_text(stmt, col);
-  const int len = sqlite3_column_bytes(stmt, col);
-  if (!txt || len <= 0) {
-    return {};
+std::string ColText(sqlite3_stmt* stmt, int col) {
+  const auto* s = sqlite3_column_text(stmt, col);
+  return s ? reinterpret_cast<const char*>(s) : "";
+}
+
+std::string Escape(const std::string& in) {
+  std::string out;
+  out.reserve(in.size());
+  for (char c : in) {
+    if (c == '\\' || c == '|' || c == '\n') {
+      out.push_back('\\');
+      out.push_back(c == '\n' ? 'n' : c);
+    } else {
+      out.push_back(c);
+    }
   }
-  return std::string(reinterpret_cast<const char*>(txt),
-                     static_cast<size_t>(len));
+  return out;
+}
+
+std::string Unescape(const std::string& in) {
+  std::string out;
+  out.reserve(in.size());
+  for (size_t i = 0; i < in.size(); ++i) {
+    if (in[i] == '\\' && i + 1 < in.size()) {
+      ++i;
+      out.push_back(in[i] == 'n' ? '\n' : in[i]);
+    } else {
+      out.push_back(in[i]);
+    }
+  }
+  return out;
 }
 
 }  // namespace
 
-PresentationModel::PresentationModel(action_common::StateStore& store) : store_(store) {}
+PresentationModel::PresentationModel(action_common::StateStore& store)
+    : store_(store) {}
+
+bool PresentationModel::InitTables() {
+  return store_.Exec(
+      "CREATE TABLE IF NOT EXISTS nudges ("
+      "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+      "  title TEXT NOT NULL,"
+      "  contents_raw TEXT NOT NULL,"
+      "  created_at TEXT NOT NULL"
+      ");");
+}
+
+std::string PresentationModel::SerializeContents(
+    const std::vector<NudgeContentItem>& items) {
+  std::ostringstream oss;
+  for (size_t i = 0; i < items.size(); ++i) {
+    if (i > 0) oss << '\n';
+    oss << Escape(items[i].type) << '|' << Escape(items[i].value);
+  }
+  return oss.str();
+}
+
+std::vector<NudgeContentItem> PresentationModel::ParseContents(
+    const std::string& raw) {
+  std::vector<NudgeContentItem> items;
+  std::istringstream iss(raw);
+  std::string line;
+  while (std::getline(iss, line)) {
+    if (line.empty()) continue;
+    size_t split = std::string::npos;
+    for (size_t i = 0; i < line.size(); ++i) {
+      if (line[i] == '\\') {
+        ++i;
+        continue;
+      }
+      if (line[i] == '|') {
+        split = i;
+        break;
+      }
+    }
+    if (split == std::string::npos) continue;
+    items.push_back(
+        {Unescape(line.substr(0, split)), Unescape(line.substr(split + 1))});
+  }
+  return items;
+}
 
 bool PresentationModel::EnsureSeeded() {
-  if (!store_.IsOpen()) {
-    return false;
-  }
-  if (!store_.Exec(kSchemaSql)) {
-    return false;
-  }
-  if (store_.GetValue("presentation.seeded") == "1") {
+  if (!store_.IsOpen()) return false;
+  return store_.RunInTransaction([this](action_common::StateStore&) {
+    if (!InitTables()) return false;
+    if (store_.GetValue("presentation.seeded").has_value()) return true;
+
+    const std::vector<NudgeContentItem> defaults = {
+        {"text", "Optimize picture & sound automatically for tonight's movie."},
+        {"tip", "Adaptive Sound Pro and Filmmaker Mode are ready to enable."},
+        {"action", "Enable Movie Preset"},
+        {"action", "Dismiss"},
+    };
+    const std::string raw = SerializeContents(defaults);
+    sqlite3* db = store_.Handle();
+    sqlite3_stmt* stmt = nullptr;
+    const char* sql =
+        "INSERT INTO nudges (title, contents_raw, created_at) VALUES (?, ?, "
+        "?);";
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+      return false;
+    const std::string ts = NowIso();
+    sqlite3_bind_text(stmt, 1, "Smart Viewing Tip", -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, raw.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 3, ts.c_str(), -1, SQLITE_TRANSIENT);
+    const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
+    sqlite3_finalize(stmt);
+    if (!ok) return false;
+
+    if (!store_.SetValue("presentation.seeded", "1")) return false;
+    if (!store_.SetValue("presentation.last_action", "Ready")) return false;
+    if (!store_.SetValue("presentation.action_count", "0")) return false;
     return true;
-  }
-  return store_.RunInTransaction([](action_common::StateStore& s) {
-    return s.Exec(
-        "INSERT OR REPLACE INTO kv_store(key, value) VALUES "
-        "('presentation.seeded', '1'),"
-        "('presentation.last_action', 'ready'),"
-        "('presentation.last_detail', 'Presentation One UI initialized'),"
-        "('presentation.action_count', '0');");
   });
 }
 
-bool PresentationModel::RecordAction(const std::string& action_name,
-                         const std::string& detail) {
-  const int next_count = ActionCount() + 1;
-  return store_.RunInTransaction([&](action_common::StateStore& s) {
+OpResult PresentationModel::ShowNudge(
+    const std::string& title, const std::vector<NudgeContentItem>& contents) {
+  if (contents.empty()) {
+    return {false, "invalid: nudge contents must not be empty"};
+  }
+  const std::string resolved_title = title.empty() ? "Assistant Nudge" : title;
+  const std::string raw = SerializeContents(contents);
+  const std::string ts = NowIso();
+  const bool ok = store_.RunInTransaction([this, &resolved_title, &raw,
+                                           &ts](action_common::StateStore&) {
+    sqlite3* db = store_.Handle();
+    if (!db) return false;
     sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(
-            s.Handle(),
-            "INSERT INTO action_log(action_name, detail) VALUES (?1, ?2);",
-            -1, &stmt, nullptr) != SQLITE_OK) {
+    const char* sql =
+        "INSERT INTO nudges (title, contents_raw, created_at) VALUES (?, ?, "
+        "?);";
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
       return false;
-    }
-    sqlite3_bind_text(stmt, 1, action_name.c_str(),
-                      static_cast<int>(action_name.size()), SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 2, detail.c_str(),
-                      static_cast<int>(detail.size()), SQLITE_TRANSIENT);
-    const int rc = sqlite3_step(stmt);
+    sqlite3_bind_text(stmt, 1, resolved_title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, raw.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 3, ts.c_str(), -1, SQLITE_TRANSIENT);
+    const bool inserted = sqlite3_step(stmt) == SQLITE_DONE;
     sqlite3_finalize(stmt);
-    if (rc != SQLITE_DONE) {
-      return false;
-    }
-    auto upsert = [&](const char* k, const std::string& v) -> bool {
-      sqlite3_stmt* kv = nullptr;
-      if (sqlite3_prepare_v2(
-              s.Handle(),
-              "INSERT OR REPLACE INTO kv_store(key, value) VALUES (?1, ?2);",
-              -1, &kv, nullptr) != SQLITE_OK) {
-        return false;
-      }
-      sqlite3_bind_text(kv, 1, k, -1, SQLITE_TRANSIENT);
-      sqlite3_bind_text(kv, 2, v.c_str(), static_cast<int>(v.size()),
-                        SQLITE_TRANSIENT);
-      const int r = sqlite3_step(kv);
-      sqlite3_finalize(kv);
-      return r == SQLITE_DONE;
-    };
-    return upsert("presentation.last_action", action_name) &&
-           upsert("presentation.last_detail", detail) &&
-           upsert("presentation.action_count", std::to_string(next_count));
+    return inserted;
   });
+  return ok ? OpResult{true, ""} : OpResult{false, "unavailable: db error"};
+}
+
+std::vector<NudgeCard> PresentationModel::History(int limit) const {
+  std::vector<NudgeCard> items;
+  sqlite3* db = store_.Handle();
+  if (!db) return items;
+  sqlite3_stmt* stmt = nullptr;
+  const char* sql =
+      "SELECT id, title, contents_raw, created_at FROM nudges "
+      "ORDER BY id DESC LIMIT ?;";
+  if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+    return items;
+  sqlite3_bind_int(stmt, 1, limit > 0 ? limit : 8);
+  while (sqlite3_step(stmt) == SQLITE_ROW) {
+    NudgeCard c;
+    c.id = sqlite3_column_int(stmt, 0);
+    c.title = ColText(stmt, 1);
+    c.contents = ParseContents(ColText(stmt, 2));
+    c.created_at = ColText(stmt, 3);
+    items.push_back(std::move(c));
+  }
+  sqlite3_finalize(stmt);
+  return items;
+}
+
+NudgeCard PresentationModel::ActiveNudge() const {
+  const auto hist = History(1);
+  if (!hist.empty()) return hist.front();
+  return {0, "No Active Nudge", {}, ""};
+}
+
+bool PresentationModel::RecordAction(const std::string& action,
+                                     const std::string& summary) {
+  return store_.RunInTransaction(
+      [this, &action, &summary](action_common::StateStore&) {
+        const std::string entry =
+            summary.empty() ? action : (action + ": " + summary);
+        if (!store_.SetValue("presentation.last_action", entry)) return false;
+        return store_.SetValue("presentation.action_count",
+                               std::to_string(ActionCount() + 1));
+      });
 }
 
 std::string PresentationModel::LastAction() const {
-  return store_.GetValue("presentation.last_action").value_or("ready");
-}
-
-std::string PresentationModel::LastDetail() const {
-  return store_.GetValue("presentation.last_detail").value_or("Presentation ready");
+  return store_.GetValue("presentation.last_action").value_or("Ready");
 }
 
 int PresentationModel::ActionCount() const {
   const auto val = store_.GetValue("presentation.action_count");
-  if (!val.has_value() || val->empty()) {
+  if (!val.has_value()) return 0;
+  try {
+    return std::stoi(*val);
+  } catch (...) {
     return 0;
   }
-  return std::atoi(val->c_str());
-}
-
-std::vector<ActionLogEntry> PresentationModel::RecentActions(int limit) const {
-  std::vector<ActionLogEntry> out;
-  sqlite3* db = store_.Handle();
-  if (!db) {
-    return out;
-  }
-  sqlite3_stmt* stmt = nullptr;
-  const char* sql =
-      "SELECT action_name, detail, updated_at FROM action_log "
-      "ORDER BY id DESC LIMIT ?1;";
-  if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-    return out;
-  }
-  sqlite3_bind_int(stmt, 1, limit);
-  while (sqlite3_step(stmt) == SQLITE_ROW) {
-    out.push_back({ReadColText(stmt, 0), ReadColText(stmt, 1),
-                   ReadColText(stmt, 2)});
-  }
-  sqlite3_finalize(stmt);
-  return out;
 }
 
 }  // namespace presentation_domain

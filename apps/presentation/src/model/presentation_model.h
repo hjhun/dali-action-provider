@@ -7,25 +7,44 @@
 
 namespace presentation_domain {
 
-struct ActionLogEntry {
-  std::string action_name;
-  std::string detail;
-  std::string updated_at;
+struct NudgeContentItem {
+  std::string type;  // text, tip, action, image, link
+  std::string value;
 };
 
-// Shared SQLite WAL domain store for Presentation.
+struct NudgeCard {
+  int id = 0;
+  std::string title;
+  std::vector<NudgeContentItem> contents;
+  std::string created_at;
+};
+
+struct OpResult {
+  bool success = false;
+  std::string reason;
+};
+
 class PresentationModel {
  public:
   explicit PresentationModel(action_common::StateStore& store);
 
   bool EnsureSeeded();
-  bool RecordAction(const std::string& action_name, const std::string& detail);
+
+  NudgeCard ActiveNudge() const;
+  std::vector<NudgeCard> History(int limit = 8) const;
+  OpResult ShowNudge(const std::string& title,
+                     const std::vector<NudgeContentItem>& contents);
+
+  bool RecordAction(const std::string& action, const std::string& summary);
   std::string LastAction() const;
-  std::string LastDetail() const;
   int ActionCount() const;
-  std::vector<ActionLogEntry> RecentActions(int limit = 10) const;
 
  private:
+  bool InitTables();
+  static std::string SerializeContents(
+      const std::vector<NudgeContentItem>& items);
+  static std::vector<NudgeContentItem> ParseContents(const std::string& raw);
+
   action_common::StateStore& store_;
 };
 
