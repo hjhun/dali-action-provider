@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Assemble a local x86_64 overlay sysroot on top of tizen-10.0-emulator64.core.
+"""Assemble a local overlay sysroot (x86_64 or armv7l) on top of a Tizen rootstrap.
 
-Copies (via hardlink when possible) the base rootstrap and overlays RPMs built
+`--arch x86_64` (default) uses tizen-10.0-emulator64.core; `--arch armv7l` uses
+tizen-10.0-device.core (32-bit ARM, softfp). Copies (via hardlink when possible) the base rootstrap and overlays RPMs built
 by GBS (dali-application, dali-ui, capi-appfw-tizen-action, and any missing
 transitive -devel/.so packages from the GBS-RPM store). Rewrites absolute
 symlinks inside the sysroot to relative paths so cross-compiling works cleanly.
@@ -9,10 +10,47 @@ symlinks inside the sysroot to relative paths so cross-compiling works cleanly.
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+
+SKIP_MARKERS = (
+    "-debuginfo-",
+    "-debugsource-",
+    "-gcov-",
+    "-integration-tests-",
+    "-unittests-",
+    "-smoketests-",
+)
+
+ARCH_DEFAULTS = {
+    "x86_64": "tizen-10.0-emulator64.core",
+    "armv7l": "tizen-10.0-device.core",
+}
+
+
+def _natural_key(name: str):
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]
+
+
+def select_rpms(rpms, arch: str, excludes) -> list:
+    """Keep RPMs for `arch` (or noarch), drop debug/test packages and
+    `excludes` (regexes on the file name), ordered so newer versions of the
+    same package are extracted last and win."""
+    keep = []
+    for r in rpms:
+        n = r.name
+        if not (n.endswith(f".{arch}.rpm") or n.endswith(".noarch.rpm")):
+            continue
+        if any(m in n for m in SKIP_MARKERS):
+            continue
+        if any(re.search(rx, n) for rx in excludes):
+            continue
+        keep.append(r)
+    return sorted(keep, key=lambda p: _natural_key(p.name))
 
 
 def copy_tree(src: Path, dst: Path) -> None:
@@ -95,16 +133,14 @@ def normalize_pc_files(root: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arch", choices=sorted(ARCH_DEFAULTS), default="x86_64")
+    parser.add_argument("--base", type=Path, default=None)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument(
-        "--base",
-        type=Path,
-        default=Path.home()
-        / "tizen-studio/platforms/tizen-10.0/tizen/rootstraps/tizen-10.0-emulator64.core",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(__file__).resolve().parents[1] / ".work/sysroot-x86_64",
+        "--exclude",
+        action="append",
+        default=[],
+        help="Regex on RPM file names to leave out (repeatable)",
     )
     parser.add_argument(
         "--rpm",
@@ -114,6 +150,14 @@ def main() -> int:
         help="Explicit RPM file to overlay (repeatable)",
     )
     parser.add_argument(
+        "--tree",
+        type=Path,
+        action="append",
+        default=[],
+        help="Prebuilt install tree (e.g. a GBS BUILDROOT) whose usr/ is copied "
+        "over the sysroot, minus usr/src and usr/lib/debug (repeatable)",
+    )
+    parser.add_argument(
         "--rpm-dir",
         type=Path,
         action="append",
@@ -121,6 +165,14 @@ def main() -> int:
         help="Directory of *.rpm files to overlay (repeatable, sorted)",
     )
     args = parser.parse_args()
+    if args.base is None:
+        args.base = (
+            Path.home()
+            / "tizen-studio/platforms/tizen-10.0/tizen/rootstraps"
+            / ARCH_DEFAULTS[args.arch]
+        )
+    if args.output is None:
+        args.output = Path(__file__).resolve().parents[1] / f".work/sysroot-{args.arch}"
 
     if not args.base.is_dir():
         sys.stderr.write(f"ERROR: base rootstrap missing: {args.base}\n")
@@ -136,28 +188,25 @@ def main() -> int:
             rpms.extend(sorted(d.glob("*.rpm")))
     rpms.extend(args.rpm)
 
-    # Filter out debuginfo/debugsource/tests/unittests/gcov RPMs if passed via dir.
-    skip_markers = (
-        "-debuginfo-",
-        "-debugsource-",
-        "-gcov-",
-        "-integration-tests-",
-        "-unittests-",
-        "-smoketests-",
-    )
-    filtered: list[Path] = []
     for r in rpms:
-        if any(m in r.name for m in skip_markers):
-            continue
         if not r.is_file():
             sys.stderr.write(f"WARNING: RPM missing, skipping: {r}\n")
-            continue
-        filtered.append(r)
+    filtered = select_rpms([r for r in rpms if r.is_file()], args.arch, args.exclude)
 
     print(f"Overlaying {len(filtered)} RPM(s)...")
     for r in filtered:
         print(f"  + {r.name}")
         extract_rpm(r, args.output)
+
+    for tree in args.tree:
+        print(f"  + tree {tree}")
+        shutil.copytree(
+            tree / "usr",
+            args.output / "usr",
+            symlinks=True,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("src", "debug"),
+        )
 
     fixed = relativize_symlinks(args.output)
     pc_fixed = normalize_pc_files(args.output)

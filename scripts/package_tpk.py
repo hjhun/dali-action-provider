@@ -28,6 +28,28 @@ CERT_JS = Path(
 )
 
 
+# arch -> (ELF class, e_machine): ELFCLASS32/EM_ARM, ELFCLASS64/EM_X86_64.
+ELF_ARCHES = {"armv7l": (1, 40), "x86_64": (2, 62)}
+
+
+def verify_elf_arch(path: Path, arch: str) -> None:
+    """Raise ValueError unless `path` is a little-endian ELF built for `arch`."""
+    if arch not in ELF_ARCHES:
+        raise ValueError(f"unsupported arch: {arch}")
+    with open(path, "rb") as f:
+        head = f.read(20)
+    if len(head) < 20 or head[:4] != b"\x7fELF":
+        raise ValueError(f"{path}: not an ELF file")
+    want_class, want_machine = ELF_ARCHES[arch]
+    elf_class = head[4]
+    machine = int.from_bytes(head[18:20], "little")
+    if elf_class != want_class or machine != want_machine:
+        raise ValueError(
+            f"{path}: ELF class={elf_class} machine={machine}, "
+            f"expected class={want_class} machine={want_machine} ({arch})"
+        )
+
+
 def detect_privilege_level(manifest_bytes: bytes) -> str:
     root = ET.fromstring(manifest_bytes)
     privs = [
@@ -139,7 +161,16 @@ def main() -> int:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--profile", default=None)
     parser.add_argument("--scratch-dir", type=Path, default=None)
+    parser.add_argument(
+        "--arch",
+        choices=sorted(ELF_ARCHES),
+        default=None,
+        help="Reject any bin/lib that is not an ELF for this architecture",
+    )
     args = parser.parse_args()
+    if args.arch:
+        for f in [*args.bin, *args.lib]:
+            verify_elf_arch(f, args.arch)
 
     manifest_bytes = args.manifest.read_bytes()
     manifest_xml = ET.fromstring(manifest_bytes)

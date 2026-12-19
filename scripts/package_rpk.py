@@ -9,7 +9,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
 
-from package_tpk import detect_privilege_level, sign_directory, zip_directory
+from package_tpk import (
+    ELF_ARCHES,
+    detect_privilege_level,
+    sign_directory,
+    verify_elf_arch,
+    zip_directory,
+)
 
 
 def main() -> int:
@@ -20,7 +26,16 @@ def main() -> int:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--profile", default=None)
     parser.add_argument("--scratch-dir", type=Path, default=None)
+    parser.add_argument(
+        "--arch",
+        choices=sorted(ELF_ARCHES),
+        default=None,
+        help="Reject any lib that is not an ELF for this architecture",
+    )
     args = parser.parse_args()
+    if args.arch:
+        for f in args.lib:
+            verify_elf_arch(f, args.arch)
 
     manifest_bytes = args.manifest.read_bytes()
     manifest_xml = ET.fromstring(manifest_bytes)
