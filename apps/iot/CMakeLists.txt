@@ -30,3 +30,11 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(dali-iot-service PRIVATE iot-domain service-common plugin-common action-common iot-gen-tidl PkgConfig::DLOG)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(iot-domain-tests tests/iot_model_test.cc)
+  target_link_libraries(iot-domain-tests PRIVATE iot-domain GTest::gtest_main)
+  target_compile_options(iot-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME iot-domain-tests COMMAND iot-domain-tests)
+endif()
+
