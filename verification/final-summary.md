@@ -2,7 +2,8 @@
 
 - **작성일**: 2026-12-20
 - **저장소**: `dali-action-provider` (branch `main`, 원격 푸시 없음)
-- **검증 타깃**: `tizen-ornn` headed VM (`127.0.0.1:44097`, `x86_64`, `1024x768`, `gl=on`, Tizen 11)
+- **검증 타깃**: `tizen-ornn` headed VM (`127.0.0.1:44097`, `x86_64`, `1024x768`, `gl=on`, Tizen 11); `armv7l`은 서명·ELF·`qemu-user` 단위 테스트까지 검증
+- **ID 규칙**: 2026-12-20 이후 모든 패키지·앱 ID는 `org.tizen.<name>`입니다. `wave0.md` ~ `wave5.md`는 당시 ID(`org.tizen.dali.<name>`)를 이력으로 보존합니다([전환 보고서](armv7l-and-id-rename.md)).
 - **빌드 기준**: 100% C++17, `-std=c++17 -Wall -Wextra -Werror` (**경고 0건, 오류 0건**)
 
 ---
@@ -52,10 +53,10 @@
 
 ## 4. `tizen-ornn` 설치 패키지 확인 (`pkgcmd -l`)
 
-`tizen-ornn`(`127.0.0.1:44097`)에 다음 **27개 패키지**(`org.tizen.dali.*` 25개 + 카탈로그 RPK 2개)가 모두 정상 설치된 상태를 확인했습니다.
+`tizen-ornn`(`127.0.0.1:44097`)에 다음 **27개 패키지**(`org.tizen.<name>` 25개 + 카탈로그 RPK 2개)가 모두 정상 설치된 상태를 확인했습니다. 기존 `org.tizen.dali.*` 25개와 .NET 테스트 TPK 3개는 제거한 뒤 `org.tizen.<name>` 25개를 클린 재설치(`pkgcmd -i` **25/25 `end ok`**)했고 strict Aurum **21/21 PASS**를 다시 확인했습니다.
 
 - **TPK (22개)**: `appaccount`, `art`, `broadcast`, `browser`, `calendar`, `camera`, `context`(SVC 전용), `gaming`, `health`, `home`(UI 전용), `iot`, `multiview`, `music`, `photo`, `presentation`(UI 전용), `profile`, `reminder`, `screenshare`(UI 전용), `securitycenter`(UI 전용), `settings`, `system`, `video`
-- **Plugin RPK (3개)**: `org.tizen.dali.plugin.app`, `org.tizen.dali.plugin.control`, `org.tizen.dali.plugin.screen`
+- **Plugin RPK (3개)**: `org.tizen.plugin.app`, `org.tizen.plugin.control`, `org.tizen.plugin.screen`
 - **카탈로그 RPK (2개)**: `org.tizen.action-framework.default-actions`, `org.tizen.action-framework.default-actions.w0`
 
 ---
@@ -78,3 +79,17 @@
 - **`IoT_ShowMapView`**: `action.seq`상 `deprecated` 상태로 직접 `action-tool` 호출 대신 C++ 구현 및 `iot-domain-tests` GTest로 검증했습니다.
 - **외부 실서비스/하드웨어 연동**: 실제 BT/Wi-Fi 스피커 하드웨어 볼륨, 스토어 다운로드 서버, 물리 전원 제어, 실제 카메라/음성 인식 센서는 시뮬레이션/SQLite WAL 기반 도메인 모델로 대체 검증했습니다.
 - **원격 푸시/Gerrit 업로드**: 요청 범위에 따라 모든 커밋은 로컬 `main` 브랜치에만 스택되어 있습니다.
+
+---
+
+## 5. `armv7l` 서명 패키징 (2026-12-20)
+
+| 항목 | 결과 |
+| :--- | :--- |
+| 크로스 빌드 | 25개 패키지, `-std=c++17 -Wall -Wextra -Werror` **경고 0건, 오류 0건** |
+| GTest | 30개 스위트 **77/77 PASS** (`qemu-arm-static`) |
+| 서명 산출물 | `dist/armv7l/` TPK 22 + RPK 3 + 카탈로그 RPK 1 = **26/26 PASS** |
+| ELF | 54개 전부 `ELF 32-bit LSB ... ARM, EABI5`, soft-float ABI |
+| 실기 설치 | 미수행(`armv7l` 장치 없음) |
+
+상세 내용과 산출물 표는 [ID 전환·`armv7l` 검증 보고서](armv7l-and-id-rename.md)를 참고하세요.
