@@ -30,3 +30,11 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(dali-browser-service PRIVATE browser-domain service-common plugin-common action-common browser-gen-tidl PkgConfig::DLOG)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(browser-domain-tests tests/browser_model_test.cc)
+  target_link_libraries(browser-domain-tests PRIVATE browser-domain GTest::gtest_main)
+  target_compile_options(browser-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME browser-domain-tests COMMAND browser-domain-tests)
+endif()
+
