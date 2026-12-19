@@ -47,12 +47,16 @@ if(BUILD_TIZEN_APPS)
     PkgConfig::DLOG
   )
 
-  # 2. Background <service-application> (BG TIDL 6)
-  add_executable(dali-settings-service src/settings_service_main.cc)
+  # 2. Background <service-application> (BG TIDL 6 + Plugin IPC bridge for 13)
+  add_executable(dali-settings-service
+    src/settings_service_main.cc
+    src/plugin/settings_plugin_handler.cc
+  )
   target_compile_options(dali-settings-service PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(dali-settings-service PRIVATE
     settings-domain
     service-common
+    plugin-common
     action-common
     settings-gen-tidl
     PkgConfig::DLOG
@@ -69,7 +73,6 @@ if(BUILD_TIZEN_APPS)
     )
     target_compile_options(${TARGET_NAME} PRIVATE -Wall -Wextra -Werror)
     target_link_libraries(${TARGET_NAME} PRIVATE
-      settings-domain
       plugin-common
       action-common
     )

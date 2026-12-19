@@ -244,9 +244,11 @@ OneUiScaffold::OneUiScaffold(const OneUiTokens& tokens,
   nav_container_.SetCornerRadius(tokens.radii.card_dp);
   nav_container_.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
   nav_container_.SetPadding(tokens.spacing.sm_dp);
-  nav_container_.SetRequestedWidth(tokens.spacing.side_nav_width_dp);
+  nav_container_.SetRequestedWidth(0.0f);
+  nav_container_.SetPadding(0.0f);
   nav_container_.SetRequestedHeight(MATCH_PARENT);
   nav_container_.SetVisible(false);
+  body_row_.SetSpacing(0.0f);
   body_row_.Add(nav_container_);
 
   scroll_view_ = Dali::Ui::ScrollView::New();
@@ -287,14 +289,22 @@ void OneUiScaffold::ApplyMetrics(const ResponsiveMetrics& metrics) {
   body_row_.SetPadding(pad, pad, 0.0f, tokens_.spacing.md_dp);
   content_.SetSpacing(metrics.card_gap_dp);
 
-  if (metrics.navigation == NavigationMode::kSideNav) {
+  const bool has_nav = nav_container_.GetChildCount() > 0;
+  if (has_nav && metrics.navigation == NavigationMode::kSideNav) {
+    nav_container_.SetPadding(tokens_.spacing.sm_dp);
     nav_container_.SetRequestedWidth(tokens_.spacing.side_nav_width_dp);
-    nav_container_.SetVisible(nav_container_.GetChildCount() > 0);
-  } else if (metrics.navigation == NavigationMode::kNavRail) {
+    nav_container_.SetVisible(true);
+    body_row_.SetSpacing(tokens_.spacing.md_dp);
+  } else if (has_nav && metrics.navigation == NavigationMode::kNavRail) {
+    nav_container_.SetPadding(tokens_.spacing.sm_dp);
     nav_container_.SetRequestedWidth(tokens_.spacing.nav_rail_width_dp);
-    nav_container_.SetVisible(nav_container_.GetChildCount() > 0);
+    nav_container_.SetVisible(true);
+    body_row_.SetSpacing(tokens_.spacing.md_dp);
   } else {
+    nav_container_.SetPadding(0.0f);
+    nav_container_.SetRequestedWidth(0.0f);
     nav_container_.SetVisible(false);
+    body_row_.SetSpacing(0.0f);
   }
 }
 

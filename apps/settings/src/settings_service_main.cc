@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ImplSettings.h"
+#include "plugin/settings_plugin_handler.h"
 #include "service_common/service_app_base.h"
 #include "settings_store.h"
 
@@ -198,6 +199,12 @@ class SettingsServiceApp final : public service_common::ServiceAppBase {
     }
     settings_stub_ = std::make_unique<SettingsStub>();
     settings_stub_->Listen(std::make_shared<SettingsBgFactory>(*domain_));
+    if (!EnablePluginBridge([this](const plugin_common::PluginRequest& req) {
+          return settings_domain::HandleSettingsPluginAction(*domain_, req);
+        })) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to start plugin IPC bridge");
+      return false;
+    }
     dlog_print(DLOG_INFO, kLogTag, "org.tizen.dali.settings.service ready");
     return true;
   }

@@ -97,11 +97,25 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   return true;
 }
 
+bool ServiceAppBase::EnablePluginBridge(plugin_common::PluginDispatchFn handler,
+                                        std::string port_name) {
+  plugin_bridge_ = std::make_unique<PluginBridgeServer>(std::move(handler),
+                                                        std::move(port_name));
+  if (!plugin_bridge_->Start()) {
+    plugin_bridge_.reset();
+    return false;
+  }
+  return true;
+}
+
+void ServiceAppBase::DisablePluginBridge() { plugin_bridge_.reset(); }
+
 void ServiceAppBase::HandleTerminate() {
   if (state_ != ServiceLifecycleState::kCreated) {
     return;
   }
   OnServiceTerminate();
+  DisablePluginBridge();
   state_store_.Close();
   state_ = ServiceLifecycleState::kTerminated;
 }

@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "plugin_common/plugin_abi.h"
+#include "plugin_common/plugin_bridge_client.h"
 
 namespace plugin_common {
 namespace {
@@ -80,6 +81,13 @@ TEST(PluginAbiTest, NegativeInputsAndExceptionHandling) {
   std::free(result);
   EXPECT_FALSE(err["return"]["Success"].asBool());
   EXPECT_EQ(err["return"]["Reason"].asString(), "kaboom");
+}
+
+TEST(PluginBridgeClientTest, RejectsEmptyServiceAppId) {
+  PluginRequest req;
+  req.action_name = "test";
+  const PluginResponse resp = InvokeServicePluginBridge("", req);
+  EXPECT_FALSE(resp.success);
 }
 
 }  // namespace

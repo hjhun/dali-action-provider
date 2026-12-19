@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <stdexcept>
 
 #include "service_common/service_app_base.h"
 
@@ -65,6 +66,33 @@ TEST(ServiceAppBaseTest, CreateFailureClosesStore) {
   EXPECT_FALSE(svc.terminated);
 
   std::filesystem::remove_all(dir);
+}
+
+TEST(PluginBridgeServerTest, DispatchSuccessAndException) {
+  PluginBridgeServer server([](const plugin_common::PluginRequest& req) {
+    if (req.action_name == "throw") {
+      throw std::runtime_error("bridge boom");
+    }
+    Json::Value out(Json::objectValue);
+    out["echo"] = req.arguments.get("v", "").asString();
+    return plugin_common::PluginResponse::Ok(out);
+  });
+
+  plugin_common::PluginRequest ok_req;
+  ok_req.action_name = "echo";
+  ok_req.arguments["v"] = "hello";
+  const auto ok_resp = server.Dispatch(ok_req);
+  EXPECT_TRUE(ok_resp.success);
+  EXPECT_EQ(ok_resp.payload["echo"].asString(), "hello");
+
+  plugin_common::PluginRequest err_req;
+  err_req.action_name = "throw";
+  const auto err_resp = server.Dispatch(err_req);
+  EXPECT_FALSE(err_resp.success);
+  EXPECT_EQ(err_resp.reason, "bridge boom");
+
+  PluginBridgeServer empty_server({});
+  EXPECT_FALSE(empty_server.Dispatch(ok_req).success);
 }
 
 }  // namespace

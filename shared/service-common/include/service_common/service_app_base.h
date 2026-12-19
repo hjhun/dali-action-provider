@@ -1,8 +1,10 @@
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "action_common/state_store.h"
+#include "service_common/plugin_bridge_server.h"
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
 #include <service_app.h>
@@ -50,6 +52,10 @@ class ServiceAppBase {
 #endif
 
  protected:
+  bool EnablePluginBridge(plugin_common::PluginDispatchFn handler,
+                          std::string port_name = kDefaultPluginBridgePort);
+  void DisablePluginBridge();
+
   virtual bool OnServiceCreate() = 0;
   virtual void OnServiceTerminate() {}
   virtual void OnLocaleChanged(const std::string& /*language*/) {}
@@ -61,6 +67,7 @@ class ServiceAppBase {
   std::string package_id_;
   ServiceLifecycleState state_ = ServiceLifecycleState::kIdle;
   action_common::StateStore state_store_;
+  std::unique_ptr<PluginBridgeServer> plugin_bridge_;
 };
 
 }  // namespace service_common
