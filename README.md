@@ -1,7 +1,8 @@
 # DALi One UI Action Provider 스위트
 
 `tizen-action`(`#366301`, `00a7f38`) 최신 카탈로그를 기반으로 구현된 **100% C++17 Samsung One UI DALi 액션 프로바이더 스위트**입니다.
-Wave 0부터 Wave 5까지 **총 25개 패키지(TPK 22개 + 독립 Plugin RPK 3개) + 카탈로그 RPK 1개** 전체의 구현, 단위 테스트(29개 스위트 **52/52 PASS**), 서명·패키징 및 `tizen-ornn` 실기 검증을 완료했습니다.
+Wave 0부터 Wave 5까지 **총 25개 패키지(TPK 22개 + 독립 Plugin RPK 3개) + 카탈로그 RPK 1개** 전체의 구현, 단위 테스트(30개 스위트 **77/77 PASS**), 서명·패키징 및 `tizen-ornn` 실기 검증(Aurum strict **21/21 PASS**)을 완료했습니다.
+TIDL Stub은 UI·Service 모두 `tizen-core` 전용 워커 스레드에서 실행됩니다([Opus 리뷰·tizen-core 보고서](verification/opus-review-and-tizen-core.md)).
 
 ---
 
@@ -15,7 +16,8 @@ Wave 0부터 Wave 5까지 **총 25개 패키지(TPK 22개 + 독립 Plugin RPK 3�
 | Plugin (`.so`) | **67** | TPK 동봉 `53`개 + 독립 RPK `14`개 (`dali.plugin.bridge` IPC 연동) |
 | `appControl` | **7** | `Settings` `1`개 + `SecurityCenter` `6`개 |
 | `Common_View` 3종 | **63** | `21`개 UI 앱 × `3`종 (`context` 제외) |
-| 단위 테스트 (GTest) | **29개 스위트 / 54 PASS** | 컴파일러 `-std=c++17 -Wall -Wextra -Werror` (경고 0건) |
+| 단위 테스트 (GTest) | **30개 스위트 / 77 PASS** | 컴파일러 `-std=c++17 -Wall -Wextra -Werror` (경고 0건) |
+| UI 실기 검증 | **Aurum strict 21/21 PASS** | `DALI_TRACE` 시퀀스 + 화면 diff + state generation, 클린 설치 기준 |
 | 구조화 로그 검증기 | **`verify_dlog.py` 6/6 PASS** | `DALI_TRACE` 시퀀스·크래시·예상 외 `E`/`F`·negative 검증 |
 
 ---
@@ -24,10 +26,11 @@ Wave 0부터 Wave 5까지 **총 25개 패키지(TPK 22개 + 독립 Plugin RPK 3�
 
 - **공통 라이브러리 (`shared/`)** — TPK 자립성을 위해 정적 라이브러리(`.a`) 링크:
   - `oneui-dali`: Samsung One UI 6/7 디자인 토큰(Light/Dark), 반응형 Breakpoint(`Compact`/`Medium`/`Expanded`), 공통 컴포넌트(`OneUiScaffold`, `OneUiCard`, `OneUiListItem`, `OneUiSearchBar`, `OneUiEmptyState`)
-  - `action-common`: `OneUiAppBase`(`DaliApplication` 상속), `Common_View` 3종 자동 레지스트리, SQLite WAL `StateStore` 및 `inotify` 변경 감지기
+  - `action-common`: `OneUiAppBase`(`DaliApplication` 상속), `Common_View` 3종 자동 레지스트리, SQLite WAL `StateStore` 및 `inotify` 변경 감지기, `tizen-core` TIDL 워커(`TizenCoreWorker`/`TidlWorkerHost`)
   - `service-common`: `ServiceAppBase`(`service_app_main` C++ 래퍼), Option A `rpc-port` 플러그인 브리지 서버(`PluginBridgeServer`)
   - `plugin-common`: 플러그인 `.so` C ABI 래퍼, Option A `rpc-port` 플러그인 브리지 클라이언트(`ForwardPluginAction`)
 - **Dual-TPK FG/BG 분리**: `allowedBackground: true` 액션(107개)은 `<pkgid>.service`가 전담하여 UI 프로세스 기동 없이 백그라운드 응답합니다.
+- **tizen-core 서브 스레드 TIDL**: UI는 `tidl-worker`, Service는 `ipc-worker` 스레드에서 Stub을 생성·`Listen`·해제하고, UI 갱신은 `PostToUi()`로 메인 루프에 위임합니다.
 - **SMACK 안전 Plugin IPC**: `tizen-action-plugin-launcher`(`SmackProcessLabel=System`)에서 샌드박스 내 `state.db`를 직접 열지 않고 `rpc-port` 포트(`dali.plugin.bridge`)로 `<pkgid>.service`에 위임합니다.
 
 상세 설계는 [아키텍처 문서](docs/architecture.md)를 참고하세요.
@@ -81,7 +84,7 @@ cmake -S . -B /path/to/build-x86_64 \
   -DBUILD_TIZEN_APPS=ON -DBUILD_TESTING=OFF -G Ninja
 cmake --build /path/to/build-x86_64 -j$(nproc)
 
-# 3. GTest 전체 빌드 (29개 스위트)
+# 3. GTest 전체 빌드 (30개 스위트)
 cmake -S . -B /path/to/build-tests \
   -DCMAKE_TOOLCHAIN_FILE=cmake/tizen_x86_64.cmake \
   -DBUILD_TIZEN_APPS=OFF -DBUILD_TESTING=ON \
@@ -107,4 +110,5 @@ sdb -s 127.0.0.1:44097 install /path/to/<pkg>.tpk
 - **검증 보고서**:
   - [최종 전수 검증 요약 (Wave 0~5)](verification/final-summary.md)
   - [Aurum UI 자동화 및 구조화 `dlog` 검증 보고서](verification/aurum-ui-and-log-verification.md)
+  - [Opus 코드 리뷰 · tizen-core 서브 스레드 TIDL 검증 보고서](verification/opus-review-and-tizen-core.md)
   - [Wave 0 검증 보고서](verification/wave0.md) · [Wave 1](verification/wave1.md) · [Wave 2](verification/wave2.md) · [Wave 3](verification/wave3.md) · [Wave 4](verification/wave4.md) · [Wave 5](verification/wave5.md)

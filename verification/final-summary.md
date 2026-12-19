@@ -16,8 +16,9 @@
 | Plugin `.so` 구현 | 67개 (TPK 53 + RPK 14) | **67/67 구현** (`dali.plugin.bridge` + 독립 RPK 3종 실기 E2E) | **PASS** |
 | `appControl` 구현 | 7개 (`Settings` 1 + `SecurityCenter` 6) | **7/7 구현** (`SecurityCenter` 6종 `launch_app` 실기 확인) | **PASS** |
 | `Common_View` 3종 | 21 UI 앱 × 3종 = 63건 | **63/63 노출 및 실기 검증** (`context`는 순수 Service 앱) | **PASS** |
-| GTest 단위 테스트 | 전 공통/도메인/플러그인 | **29개 스위트, 54/54 PASS (실패 0건)** + `verify_dlog.py` **6/6 PASS** | **PASS** |
-| 구조화 `DALI_TRACE` + Aurum UI 자동화 | 21개 UI 앱 터치/포커스 + 로그 검증 | 코드/빌드/패키징(25/25)·21/21 화면/상태/크래시 0건 완료 (신규 재설치·Aurum 입력 RPC는 환경 차단, [상세](aurum-ui-and-log-verification.md)) | **PARTIAL** |
+| GTest 단위 테스트 | 전 공통/도메인/플러그인 | **30개 스위트, 77/77 PASS (실패 0건)** + `verify_dlog.py` **6/6 PASS** | **PASS** |
+| tizen-core 서브 스레드 TIDL | UI·Service Stub 워커 실행, 결정적 종료 | 21 UI `tidl-worker` + Service `ipc-worker` 실기 확인, `tidl_worker_stopped dropped=0` ([상세](opus-review-and-tizen-core.md)) | **PASS** |
+| 구조화 `DALI_TRACE` + Aurum UI 자동화 | 21개 UI 앱 터치/포커스 + 로그 검증 | `pkgcmd -i` 복구 후 25/25 클린 재설치, **strict 21/21 PASS** (Aurum 입력 RPC는 `/dev/uinput` 부재로 evdev 폴백, [상세](opus-review-and-tizen-core.md)) | **PASS** |
 | 안정성 · 로그 | 크래시 및 예상 외 E/F 0건 | **전 Wave `SIGSEGV`/`SIGABRT`/예상 외 `E`/`F` 로그 0건** | **PASS** |
 | 한글 전용 문서화 | `README.md`, `docs/`, `verification/` | **한글 전용 문서 완비** | **PASS** |
 
@@ -36,16 +37,16 @@
 
 ---
 
-## 3. 전체 GTest 스위트 집계 (**29개 스위트, 52/52 PASS**)
+## 3. 전체 GTest 스위트 집계 (**30개 스위트, 77/77 PASS**)
 
 | 구분 | 스위트 | 통과 / 전체 |
 | :--- | :--- | :---: |
-| Wave 0 (공통 4) | `oneui-dali-tests`(4), `action-common-tests`(3), `service-common-tests`(3), `plugin-common-tests`(3) | **13 / 13** |
+| 공통 5 | `oneui-dali-tests`(10), `action-common-tests`(10), `action-common-worker-tests`(10), `service-common-tests`(5), `plugin-common-tests`(3) | **38 / 38** |
 | Wave 2 (앱 5) | `settings-domain-tests`(2), `calendar-domain-tests`(2), `reminder-domain-tests`(1), `photo-domain-tests`(1), `health-domain-tests`(1) | **7 / 7** |
 | Wave 3 (앱 5) | `broadcast-domain-tests`(2), `music-domain-tests`(2), `video-domain-tests`(2), `art-domain-tests`(2), `camera-domain-tests`(2) | **10 / 10** |
 | Wave 4 (앱 5) | `iot-domain-tests`(2), `gaming-domain-tests`(2), `multiview-domain-tests`(2), `browser-domain-tests`(2), `screenshare-domain-tests`(2) | **10 / 10** |
 | Wave 5 (앱 7 + RPK 3) | `system-domain-tests`(2), `appaccount-domain-tests`(1), `profile-domain-tests`(1), `context-domain-tests`(2), `home-domain-tests`(1), `presentation-domain-tests`(1), `securitycenter-domain-tests`(1), `plugin-app-tests`(1), `plugin-control-tests`(1), `plugin-screen-tests`(1) | **12 / 12** |
-| **총계** | **29개 스위트** | **52 / 52 PASS** |
+| **총계** | **30개 스위트** | **77 / 77 PASS** |
 
 ---
 
@@ -71,7 +72,8 @@
 
 ## 6. 미검증 항목 및 잔여 한계
 
-- **신규 `DALI_TRACE` TPK 재설치 및 라이브 시퀀스 검증**: 25/25 패키지 빌드(경고 0)·서명·ZIP 무결성 검증 및 GTest **54/54 PASS**를 마쳤으나, 동시 작업 `D1219-1110`이 설치한 `eventsystem-0.1.67`의 소켓 불일치(`/run/esd/rpc/EventSystem`)로 `pkgcmd -i`가 실패해 라이브 `DALI_TRACE` 시퀀스 확인은 차단 상태입니다([aurum-ui-and-log-verification.md](aurum-ui-and-log-verification.md)).
+- **신규 `DALI_TRACE` TPK 재설치 및 라이브 시퀀스 검증**: 2026-12-20 `/run/esd/rpc/EventSystem` 소켓 복구 후 `pkgcmd -i`가 정상 동작하여 25/25 클린 재설치와 strict 21/21 PASS로 해소되었습니다([opus-review-and-tizen-core.md](opus-review-and-tizen-core.md)).
+- **ko_KR 화면 확인**: 런타임 로캘 전환은 GTest로 검증했고, 타깃 시스템 언어 변경은 작업 권한 밖이라 화면 확인은 하지 않았습니다.
 - **Aurum gRPC 입력 RPC (`click`/`tap`/`move`/`key`)**: `tizen-ornn` 커널(`6.12.80-tizen-qemu`)에 `/dev/uinput`이 없어 `ensureInputGenerator: -12`로 거부됩니다. 이에 따라 실기 21개 앱 클릭·포커스 검증은 게스트 Virtio Tablet/Keyboard evdev 폴백과 Aurum `takeScreenshot` 캡처 조합으로 21/21 PASS를 확인했습니다.
 - **`IoT_ShowMapView`**: `action.seq`상 `deprecated` 상태로 직접 `action-tool` 호출 대신 C++ 구현 및 `iot-domain-tests` GTest로 검증했습니다.
 - **외부 실서비스/하드웨어 연동**: 실제 BT/Wi-Fi 스피커 하드웨어 볼륨, 스토어 다운로드 서버, 물리 전원 제어, 실제 카메라/음성 인식 센서는 시뮬레이션/SQLite WAL 기반 도메인 모델로 대체 검증했습니다.

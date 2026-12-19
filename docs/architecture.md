@@ -37,6 +37,8 @@ flowchart TB
 - **형태·간격**: 8dp 그리드 기반, 카드 `24dp` 라운드 코너, 버튼/필 `20dp` 라운드 코너, 다이얼로그/오버레이 `28dp` 라운드 코너.
 - **타이포그래피**: Display / Title / Headline / Body / Caption 스케일 계층화.
 - **고대비 미터 바**: 다크/라이트 배경 모두에서 선명하게 시인되도록 `ProgressBar` 대신 중첩 `StackLayout` 트랙·필 기반 고대비 바 미터(예: `System`, `ScreenShare`, `Browser`)를 사용합니다.
+  - `OneUiMeterBar` + `DarkMediaMeterPalette`(Music/Video)는 WCAG `ContrastRatio()` 기준 4.5:1 이상을 단위 테스트로 보장합니다.
+- **로캘**: `OneUiStrings::SetLocaleFromEnvironment()`가 `LANGUAGE > LC_ALL > LC_MESSAGES > LANG` 순으로 초기 로캘을 고르고, 실행 중 변경은 `OnLanguageChanged`로 반영합니다.
 
 ### 2.2 반응형 Breakpoint (`ResponsiveMetrics`)
 `Window::ResizeSignal`과 연동하여 창 크기 변경 시 실시간으로 레이아웃 방향과 열 수를 전환합니다.
@@ -54,6 +56,9 @@ flowchart TB
 - **UI 앱 (`<ui-application>`)**:
   - `allowedBackground: false` 액션과 `appControl` 액션을 전담합니다.
   - 모든 UI 앱(21개)은 `Common_Tizen.Action.View_{FindById,GetAnnotatedViews,GetFocusedView}` 3종을 `AnnotatedViewRegistry`로 자동 노출합니다.
+  - 역할은 표준 20종(ARIA 계열: `button`, `searchbox`, `list`, `grid`, `navigation`, `media`, `region`, `banner`, `toolbar` 등)으로 통일하고, `extra`가 비면 역할별 기본 `action_hint`를 채웁니다.
+  - 화면 재구성은 `ViewRegistry().Rebuild()` 범위 안에서 수행되어 워커 스레드 독자는 항상 완전한 목록만 봅니다.
+  - 오류 사유는 다음 행동(`View_GetAnnotatedViews` 호출)을 안내합니다.
 - **Service 앱 (`<service-application>`, `<pkgid>.service`)**:
   - `allowedBackground: true` 액션(총 107개)을 창 기동 없이 백그라운드에서 전담 처리합니다.
   - `org.tizen.dali.context`는 UI 앱이 없는 **순수 Service TPK**로 4개 BG TIDL 액션과 4개 플러그인 액션을 전담합니다.
@@ -68,9 +73,11 @@ flowchart TB
 - **동시성 및 무결성**:
   - SQLite `WAL` 모드, `synchronous=NORMAL`, `busy_timeout=5000`을 활성화합니다.
   - 모든 상태 변경은 `BEGIN IMMEDIATE ... COMMIT` 트랜잭션(`StateStore::RunInTransaction`)으로 수행되며 실패 시 자동 롤백됩니다.
+  - 최상위 트랜잭션 커밋마다 `DALI_TRACE` `state_write_ok target=tx`를 1회 남겨 raw SQL 도메인 쓰기도 로그 시퀀스로 확인할 수 있습니다.
+  - 스레드마다 별도 연결을 사용합니다(UI 메인, `tidl-worker`, Service `ipc-worker`).
   - 모든 도메인 모델은 SQL 인젝션 방지를 위해 `sqlite3_prepare_v2` 파라미터 바인딩을 사용합니다.
 - **실시간 UI 갱신**:
-  - `StateWatcher`가 Linux `inotify`로 `state.db` 디렉터리를 감시(종료 시 stop pipe 사용)합니다.
+  - `StateWatcher`가 Linux `inotify`로 `state.db` 디렉터리를 감시합니다. 주기 타임아웃 없이 inotify와 stop pipe만 기다립니다(이벤트 구동).
   - 외부 프로세스(Service 또는 Plugin 브리지 경유 변경)의 커밋이 감지되면 `g_idle_add`를 통해 DALi 메인 스레드로 안전하게 위임하여 UI를 갱신합니다.
 
 ---
@@ -96,13 +103,31 @@ UI/Service 앱이 없는 `plugin-actions` 3개 카테고리(`App`, `Control`, `S
 
 ---
 
-## 6. 카탈로그 RPK (`catalog-rpk/`)
+## 6. tizen-core 서브 스레드 TIDL Stub
+
+- **배경**: rpc-port `Stub::Listen`과 생성된 `LocalExecution`은 생성 시점의 thread-default GMainContext를 캡처합니다. 메인 스레드에서 Stub을 만들면 모든 TIDL 요청이 DALi 렌더링 루프와 경쟁합니다.
+- **`TizenCoreWorker`**: `tizen_core_task_create(name, true)` 전용 스레드, FIFO 작업 큐, `Post`/`InvokeSync`, 예외 격리, 결정적 `Stop()`(수락된 작업 배리어 → `task_quit`/`task_destroy` join → `tizen_core_shutdown`).
+- **`TidlWorkerHost`**: 워커 스레드에서 전용 `StateStore`를 열고 `Install(installer)`로 Stub·모델을 워커에서 생성합니다. `Stop()`은 바인딩을 역순으로 워커에서 해제합니다.
+- **UI (`OneUiAppBase`)**:
+  - `InstallTidlBindings()`로 `TidlBindingSet`(`Keep()`, 역순 해제)을 반환합니다.
+  - FG 콜백의 화면 갱신은 `PostToUi()`(`g_idle_add` + `alive_` 가드)로 위임합니다.
+  - `OnTerminate()`에서 워커를 먼저 정지합니다.
+- **Service (`ServiceAppBase`)**:
+  - `ipc-worker`에서 BG Stub을 설치합니다.
+  - `EnablePluginBridge(factory)`는 워커 스토어 기반 디스패처로 브리지를 워커에서 시작합니다.
+  - 생성 실패는 `ReleaseResources()` 단일 경로로 정리합니다.
+- **보안**: 브리지는 `rpc_port_get_peer_info()` 실패 시 호출을 거부합니다(fail-closed, 허용 uid: 0, 301, 자기 uid).
+- 상세 검증: [Opus 리뷰·tizen-core 보고서](../verification/opus-review-and-tizen-core.md)
+
+---
+
+## 7. 카탈로그 RPK (`catalog-rpk/`)
 
 `#366301`(`00a7f38`)이 반영된 `default-actions/` 스키마를 저장소 내부 `catalog-rpk/`에서 재현 가능하게 플랫폼 서명 RPK(`org.tizen.action-framework.default-actions.w0`)로 패키징·설치합니다.
 
 ---
 
-## 7. 앱/플러그인 디렉터리 규칙
+## 8. 앱/플러그인 디렉터리 규칙
 
 모든 앱·플러그인은 역할별 서브 디렉터리로 모듈화되어 있으며 `actionc` 생성 코드는 절대 수동 편집하지 않습니다.
 

@@ -47,7 +47,7 @@ cmake --build /path/to/build-x86_64 -j$(nproc)
 ```
 
 ### 3.2 GTest 단위 테스트 스위트 빌드 및 실행
-`BUILD_TESTING=ON`, `BUILD_TIZEN_APPS=OFF`로 구성하면 4개 공통 라이브러리 + 22개 앱 도메인 + 3개 독립 플러그인(**총 29개 스위트, 52개 테스트**)을 빠르게 빌드·실행할 수 있습니다.
+`BUILD_TESTING=ON`, `BUILD_TIZEN_APPS=OFF`로 구성하면 공통 라이브러리 5개 스위트(`action-common-worker-tests` 포함) + 22개 앱 도메인 + 3개 독립 플러그인(**총 30개 스위트, 77개 테스트**)을 빠르게 빌드·실행할 수 있습니다.
 
 ```bash
 cmake -S . -B /path/to/build-tests \
@@ -66,11 +66,16 @@ cmake --build /path/to/build-tests -j$(nproc)
 ```bash
 SYSROOT=.work/sysroot-x86_64
 LD="$SYSROOT/lib64/ld-linux-x86-64.so.2"
-LIBPATH="$SYSROOT/usr/lib64:$SYSROOT/lib64"
+# tizen-core 워커 테스트는 실제 glib 런타임이 필요합니다. sysroot의
+# libglib-2.0.so.0은 실행 불가능한 rootstrap 스텁이므로, GBS 캐시의 glib2와
+# capi-system-resource RPM을 별도 디렉터리($HOSTRT)에 풀어 앞에 둡니다.
+LIBPATH="$HOSTRT/usr/lib64:$SYSROOT/usr/lib64:$SYSROOT/lib64"
 for bin in $(find /path/to/build-tests -maxdepth 3 -type f -executable -name "*-tests" | sort); do
   "$LD" --library-path "$LIBPATH" "$bin"
 done
 ```
+
+- 데스 테스트는 `fast` 스타일을 사용합니다. `threadsafe` 스타일은 sysroot 로더 없이 재실행되어 라이브러리를 찾지 못합니다.
 
 ---
 
@@ -187,4 +192,10 @@ python3 scripts/verify_aurum_ui.py \
 
 - `--input-backend auto`(기본): 타깃 커널에 `/dev/uinput`이 없으면(예: `tizen-ornn` `6.12.80-tizen-qemu`) Aurum `click`/`key`의 `status=2`(`ensureInputGenerator: -12`) 사유를 기록하고 게스트 Virtio Tablet(`/dev/input/event1`)·Keyboard(`/dev/input/event0`) evdev 입력으로 자동 전환합니다.
 - `--skip-trace-sequence`: 재설치 전 환경에서 크래시/`E`/`F`/화면/상태 검증만 수행할 때 사용합니다.
+- strict 모드(옵션 미사용)는 **클린 설치 직후** 실행합니다. 일부 컨트롤(예: Camera `2x`)은 절대값을 설정하므로 누적 상태에서는 화면 변화가 없을 수 있습니다.
+  ```bash
+  sdb -s 127.0.0.1:44097 shell "pkgcmd -u -n <pkgid>"
+  sdb -s 127.0.0.1:44097 install "$OUT/<pkgid>.tpk"
+  ```
+- 2026-12-20 기준 클린 설치 후 strict **21/21 PASS**입니다([보고서](../verification/opus-review-and-tizen-core.md)).
 - 실행 종료 시 타깃 `/tmp/*.png`, `/tmp/dlog*.txt` 및 SDB 포트 포워드를 자동 정리합니다.
