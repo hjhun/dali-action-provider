@@ -7,23 +7,33 @@
 
 namespace home_domain {
 
-struct ActionLogEntry {
-  std::string action_name;
-  std::string detail;
-  std::string updated_at;
+struct HomeWidget {
+  std::string page;
+  std::string title;
+  std::string subtitle;
+  std::string badge;
+  unsigned int accent_hex = 0x2563EB;
 };
 
-// Shared SQLite WAL domain store for Home.
+struct OpResult {
+  bool success = false;
+  std::string reason;
+};
+
 class HomeModel {
  public:
   explicit HomeModel(action_common::StateStore& store);
 
   bool EnsureSeeded();
-  bool RecordAction(const std::string& action_name, const std::string& detail);
+
+  std::string GetCurrentPage() const;
+  OpResult SwitchPage(const std::string& page);
+  std::vector<std::string> Pages() const;
+  std::vector<HomeWidget> WidgetsForPage(const std::string& page) const;
+
+  bool RecordAction(const std::string& action, const std::string& summary);
   std::string LastAction() const;
-  std::string LastDetail() const;
   int ActionCount() const;
-  std::vector<ActionLogEntry> RecentActions(int limit = 10) const;
 
  private:
   action_common::StateStore& store_;

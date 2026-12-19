@@ -1,27 +1,20 @@
 #include "model/home_model.h"
 
-#include <sqlite3.h>
+#include <algorithm>
+#include <cctype>
 
 namespace home_domain {
 namespace {
 
-constexpr const char kSchemaSql[] = R"(
-CREATE TABLE IF NOT EXISTS action_log (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  action_name TEXT NOT NULL,
-  detail      TEXT NOT NULL,
-  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
-);
-)";
+std::string Lower(std::string s) {
+  std::transform(s.begin(), s.end(), s.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+  return s;
+}
 
-std::string ReadColText(sqlite3_stmt* stmt, int col) {
-  const unsigned char* txt = sqlite3_column_text(stmt, col);
-  const int len = sqlite3_column_bytes(stmt, col);
-  if (!txt || len <= 0) {
-    return {};
-  }
-  return std::string(reinterpret_cast<const char*>(txt),
-                     static_cast<size_t>(len));
+bool IsValidPage(const std::string& p) {
+  return p == "recommend" || p == "live" || p == "game" || p == "art" ||
+         p == "lifestyle" || p == "apps";
 }
 
 }  // namespace
@@ -29,102 +22,138 @@ std::string ReadColText(sqlite3_stmt* stmt, int col) {
 HomeModel::HomeModel(action_common::StateStore& store) : store_(store) {}
 
 bool HomeModel::EnsureSeeded() {
-  if (!store_.IsOpen()) {
-    return false;
-  }
-  if (!store_.Exec(kSchemaSql)) {
-    return false;
-  }
-  if (store_.GetValue("home.seeded") == "1") {
+  if (!store_.IsOpen()) return false;
+  return store_.RunInTransaction([this](action_common::StateStore&) {
+    if (store_.GetValue("home.seeded").has_value()) return true;
+    if (!store_.SetValue("home.current_page", "recommend")) return false;
+    if (!store_.SetValue("home.last_action", "Ready")) return false;
+    if (!store_.SetValue("home.action_count", "0")) return false;
+    if (!store_.SetValue("home.seeded", "1")) return false;
     return true;
-  }
-  return store_.RunInTransaction([](action_common::StateStore& s) {
-    return s.Exec(
-        "INSERT OR REPLACE INTO kv_store(key, value) VALUES "
-        "('home.seeded', '1'),"
-        "('home.last_action', 'ready'),"
-        "('home.last_detail', 'Home One UI initialized'),"
-        "('home.action_count', '0');");
   });
 }
 
-bool HomeModel::RecordAction(const std::string& action_name,
-                         const std::string& detail) {
-  const int next_count = ActionCount() + 1;
-  return store_.RunInTransaction([&](action_common::StateStore& s) {
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(
-            s.Handle(),
-            "INSERT INTO action_log(action_name, detail) VALUES (?1, ?2);",
-            -1, &stmt, nullptr) != SQLITE_OK) {
-      return false;
-    }
-    sqlite3_bind_text(stmt, 1, action_name.c_str(),
-                      static_cast<int>(action_name.size()), SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 2, detail.c_str(),
-                      static_cast<int>(detail.size()), SQLITE_TRANSIENT);
-    const int rc = sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
-    if (rc != SQLITE_DONE) {
-      return false;
-    }
-    auto upsert = [&](const char* k, const std::string& v) -> bool {
-      sqlite3_stmt* kv = nullptr;
-      if (sqlite3_prepare_v2(
-              s.Handle(),
-              "INSERT OR REPLACE INTO kv_store(key, value) VALUES (?1, ?2);",
-              -1, &kv, nullptr) != SQLITE_OK) {
-        return false;
-      }
-      sqlite3_bind_text(kv, 1, k, -1, SQLITE_TRANSIENT);
-      sqlite3_bind_text(kv, 2, v.c_str(), static_cast<int>(v.size()),
-                        SQLITE_TRANSIENT);
-      const int r = sqlite3_step(kv);
-      sqlite3_finalize(kv);
-      return r == SQLITE_DONE;
+std::string HomeModel::GetCurrentPage() const {
+  return store_.GetValue("home.current_page").value_or("recommend");
+}
+
+OpResult HomeModel::SwitchPage(const std::string& page) {
+  if (page.empty()) {
+    return {false, "invalid: page name must not be empty"};
+  }
+  const std::string norm = Lower(page);
+  if (!IsValidPage(norm)) {
+    return {false,
+            "invalid: unsupported page '" + page +
+                "' (expected recommend, live, game, art, lifestyle, or apps)"};
+  }
+  if (GetCurrentPage() == norm) {
+    return {true, "noop: already on page '" + norm + "'"};
+  }
+  if (!store_.SetValue("home.current_page", norm)) {
+    return {false, "unavailable: failed to persist page"};
+  }
+  return {true, ""};
+}
+
+std::vector<std::string> HomeModel::Pages() const {
+  return {"recommend", "live", "game", "art", "lifestyle", "apps"};
+}
+
+std::vector<HomeWidget> HomeModel::WidgetsForPage(
+    const std::string& page) const {
+  const std::string p = Lower(page);
+  if (p == "game") {
+    return {
+        {"game", "Gaming Hub", "Xbox Cloud · Starfield Ready", "GAME",
+         0x059669},
+        {"game", "Game Bar", "60 FPS · VRR ON · 9.2 ms", "HUD", 0x2563EB},
+        {"game", "PlayStation 5", "HDMI 4 · Auto Low Latency", "CONSOLE",
+         0x4F46E5},
+        {"game", "Recent Titles", "Forza · Halo · Elden Ring", "LIBRARY",
+         0x7C3AED},
     };
-    return upsert("home.last_action", action_name) &&
-           upsert("home.last_detail", detail) &&
-           upsert("home.action_count", std::to_string(next_count));
-  });
+  }
+  if (p == "art") {
+    return {
+        {"art", "The Frame Gallery", "1400+ Curated Masterpieces", "ART",
+         0xB45309},
+        {"art", "Matte & Frame", "Shadowbox · Warm White", "STYLE", 0xD97706},
+        {"art", "Favorites", "8 Saved Artworks Ready", "SAVED", 0xDB2777},
+        {"art", "Motion Sensor", "Auto-Dim Enabled", "ECO", 0x0D9488},
+    };
+  }
+  if (p == "lifestyle") {
+    return {
+        {"lifestyle", "Ambient Mode", "Evening Glow Theme Active", "AMBIENT",
+         0x0284C7},
+        {"lifestyle", "Samsung Health", "Daily Goal 82% · 7,420 Steps",
+         "HEALTH", 0x16A34A},
+        {"lifestyle", "SmartThings", "6 Devices Online · Living Room", "IOT",
+         0x2563EB},
+        {"lifestyle", "Daily Brief", "Weather 3°C · 3 Calendar Events", "TODAY",
+         0x7C3AED},
+    };
+  }
+  if (p == "live") {
+    return {
+        {"live", "CH 05 · Morning News", "Live HD · Anchor Brief", "LIVE",
+         0xDC2626},
+        {"live", "CH 11 · Prime Sports", "AFC Match Highlights", "SPORTS",
+         0x2563EB},
+        {"live", "CH 24 · Nature 4K", "Alpine Glaciers Doc", "UHD", 0x0D9488},
+        {"live", "PVR Schedule", "2 Upcoming Recordings Today", "DVR",
+         0xD97706},
+    };
+  }
+  if (p == "apps") {
+    return {
+        {"apps", "Samsung Internet", "4 Open Tabs · Ad Block ON", "BROWSER",
+         0x2563EB},
+        {"apps", "SmartThings", "6 Devices Online · Living Room", "IOT",
+         0x0284C7},
+        {"apps", "Art Store", "The Frame Gallery · Matte Mode", "ART",
+         0xB45309},
+        {"apps", "Security Center", "Knox Matrix · All Protected", "KNOX",
+         0x15803D},
+    };
+  }
+  return {
+      {"recommend", "Weather · Seoul", "3°C Clear · Humidity 42%", "CONTEXT",
+       0x0284C7},
+      {"recommend", "Sound & Volume", "Master 32% · BT Q990D Ready", "SYSTEM",
+       0x2563EB},
+      {"recommend", "Daily Schedule", "3 Events · 2 Reminders Pending", "TODAY",
+       0x7C3AED},
+      {"recommend", "Knox Status", "Protected · Last Scan Today", "SECURITY",
+       0x16A34A},
+  };
+}
+
+bool HomeModel::RecordAction(const std::string& action,
+                             const std::string& summary) {
+  return store_.RunInTransaction(
+      [this, &action, &summary](action_common::StateStore&) {
+        const std::string entry =
+            summary.empty() ? action : (action + ": " + summary);
+        if (!store_.SetValue("home.last_action", entry)) return false;
+        return store_.SetValue("home.action_count",
+                               std::to_string(ActionCount() + 1));
+      });
 }
 
 std::string HomeModel::LastAction() const {
-  return store_.GetValue("home.last_action").value_or("ready");
-}
-
-std::string HomeModel::LastDetail() const {
-  return store_.GetValue("home.last_detail").value_or("Home ready");
+  return store_.GetValue("home.last_action").value_or("Ready");
 }
 
 int HomeModel::ActionCount() const {
   const auto val = store_.GetValue("home.action_count");
-  if (!val.has_value() || val->empty()) {
+  if (!val.has_value()) return 0;
+  try {
+    return std::stoi(*val);
+  } catch (...) {
     return 0;
   }
-  return std::atoi(val->c_str());
-}
-
-std::vector<ActionLogEntry> HomeModel::RecentActions(int limit) const {
-  std::vector<ActionLogEntry> out;
-  sqlite3* db = store_.Handle();
-  if (!db) {
-    return out;
-  }
-  sqlite3_stmt* stmt = nullptr;
-  const char* sql =
-      "SELECT action_name, detail, updated_at FROM action_log "
-      "ORDER BY id DESC LIMIT ?1;";
-  if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-    return out;
-  }
-  sqlite3_bind_int(stmt, 1, limit);
-  while (sqlite3_step(stmt) == SQLITE_ROW) {
-    out.push_back({ReadColText(stmt, 0), ReadColText(stmt, 1),
-                   ReadColText(stmt, 2)});
-  }
-  sqlite3_finalize(stmt);
-  return out;
 }
 
 }  // namespace home_domain
