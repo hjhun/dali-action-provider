@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -7,25 +8,41 @@
 
 namespace profile_domain {
 
-struct ActionLogEntry {
-  std::string action_name;
-  std::string detail;
-  std::string updated_at;
+struct UserProfile {
+  std::string name;
+  std::string role;  // Family, Kids, Guest, Owner
+  std::string image_url;
+  bool is_current = false;
+  unsigned int color_hex = 0x2563EB;
 };
 
-// Shared SQLite WAL domain store for Profile.
+struct OpResult {
+  bool success = false;
+  std::string reason;
+  std::optional<UserProfile> profile;
+};
+
 class ProfileModel {
  public:
   explicit ProfileModel(action_common::StateStore& store);
 
   bool EnsureSeeded();
-  bool RecordAction(const std::string& action_name, const std::string& detail);
+
+  std::vector<UserProfile> GetProfiles() const;
+  std::optional<UserProfile> GetCurrentProfile() const;
+  OpResult SwitchProfile(const std::string& name);
+
+  std::string ActiveScreen() const;
+  OpResult GoToScreen(const std::string& screen_name);
+
+  bool RecordAction(const std::string& action, const std::string& summary);
   std::string LastAction() const;
-  std::string LastDetail() const;
   int ActionCount() const;
-  std::vector<ActionLogEntry> RecentActions(int limit = 10) const;
 
  private:
+  bool InitTables();
+  bool InsertProfile(const UserProfile& p);
+
   action_common::StateStore& store_;
 };
 
