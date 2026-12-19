@@ -1,0 +1,43 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_AddChannelToFavoriteList",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Idempotently add a Broadcast channel to one of five favorite lists through Managed TVS and return Status.",
+  "keyword": ["broadcast", "add", "channel", "to", "favorite", "list", "favorites"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": ["Channel", "FavoriteList"],
+    "properties": {
+      "Channel": {
+        "type": "object",
+        "description": "Broadcast channel reference by Id, ServiceId, or Major and Minor.",
+        "properties": {
+          "Id": {"type": "string", "description": "Channel identifier."},
+          "Major": {"type": "integer", "minimum": 1, "maximum": 65534, "description": "Major channel number."},
+          "Minor": {"type": "integer", "minimum": 0, "maximum": 65534, "description": "Minor channel number."},
+          "ServiceId": {"type": "string", "description": "Broadcast service identifier."}
+        }
+      },
+      "FavoriteList": {
+        "type": "object",
+        "description": "Favorite-list reference. ListId is between 1 and 5.",
+        "required": ["ListId"],
+        "properties": {
+          "ListId": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Favorite-list number from 1 through 5."},
+          "Name": {"type": "string", "description": "Optional presentation name; ignored for identification."}
+        }
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": ["Success", "Reason"],
+    "properties": {
+      "Success": {"type": "boolean", "description": "Whether the mutation succeeded."},
+      "Reason": {"type": "string", "description": "Business result explanation."}
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

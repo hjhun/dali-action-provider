@@ -1,0 +1,81 @@
+{
+
+  "name": "Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices",
+
+  "type": "plugin",
+
+  "category": "Tizen.Action.Photo",
+
+  "description": "List phones paired via Storage Share with name, MAC and connection state; use it to get device_name or device_mac for OpenPhoneStorage",
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {},
+
+    "required": []
+
+  },
+
+  "requiredPrivileges": [],
+
+  "outputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "status": {
+
+        "type": "string",
+
+        "enum": ["ok", "no_devices"],
+
+        "description": "Outcome of reading the paired device list"
+
+      },
+
+      "devices": {
+
+        "type": "array",
+
+        "description": "Paired devices",
+
+        "items": {
+
+          "type": "object",
+
+          "properties": {
+
+            "device_name": { "type": "string", "description": "Device name to pass to OpenPhoneStorage" },
+
+            "device_mac": { "type": "string", "description": "Device MAC address" },
+
+            "device_type": { "type": "integer", "description": "Device type code from the Storage Share stack, 1 = phone" }
+
+          }
+
+        }
+
+      },
+
+      "connected_device_name": { "type": "string", "description": "Name of the currently mounted device, absent when none" },
+
+      "connected_device_mac": { "type": "string", "description": "MAC address of the currently mounted device, absent when none" },
+
+      "connected_device_mount_path": { "type": "string", "description": "Mount path of the currently mounted device, absent when none" }
+
+    },
+
+    "required": ["status"]
+
+  },
+
+  "details": {
+
+    "pluginPath": "libaction-storageshare.so"
+
+  }
+
+}

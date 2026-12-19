@@ -1,0 +1,43 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetFavoriteLists",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Return FavoriteList[*] for all five current favorite lists.",
+  "keyword": ["broadcast", "get", "favorite", "lists", "favorites"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": ["return", "result"],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Action execution status.",
+        "required": ["Success", "Reason"],
+        "properties": {
+          "Success": {"type": "boolean", "description": "Whether the action completed successfully."},
+          "Reason": {"type": "string", "description": "Reason for the result or failure."}
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Result FavoriteList entities.",
+        "items": {
+          "type": "object",
+          "description": "Broadcast FavoriteList entity.",
+          "properties": {
+            "ListId": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Favorite-list number from 1 through 5."},
+            "Name": {"type": "string", "description": "Favorite-list display name."},
+            "ChannelCount": {"type": "integer", "description": "Number of channels in the list."}
+          }
+        }
+      }
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

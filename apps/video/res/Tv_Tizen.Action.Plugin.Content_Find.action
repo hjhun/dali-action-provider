@@ -1,0 +1,290 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Content_Find",
+  "type": "plugin",
+  "category": "Tizen.Action.Content",
+  "description": "Search watchable TV content across live channels, TV Plus, streaming VOD catalogs, movies, dramas, and YouTube by keyword, genre, cast, or director (at least one required), writing display cards to display_file; search-only, stops without playing (use Content_Play to play a result) and does not search installable apps in the TV Apps Store (use App_FindStoreApps)",
+  "keyword": [
+    "find content",
+    "search content",
+    "live channel",
+    "channel search",
+    "tv plus",
+    "vod",
+    "youtube",
+    "youtube search",
+    "find video",
+    "movie",
+    "drama",
+    "show",
+    "streaming",
+    "watch",
+    "what to watch"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "query": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Keywords to search for; several are matched as OR, so one call covers every phrasing of an intent. Pass them as the user said them rather than normalized: only this TV's own tuner channels ignore case, spacing, and punctuation, and the catalog does its own matching, where spacing counts",
+        "default": []
+      },
+      "genre": {
+        "type": "string",
+        "description": "Genre to restrict to, spelled exactly as a genre reported in a previous response; genres are free platform text and cannot be guessed",
+        "default": ""
+      },
+      "cast": {
+        "type": "string",
+        "description": "Person who appears in the content",
+        "default": ""
+      },
+      "director": {
+        "type": "string",
+        "description": "Person who directed the content",
+        "default": ""
+      },
+      "kind": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "live",
+            "vod",
+            "youtube"
+          ]
+        },
+        "description": "Which corpora to search, several at once: 'live' the channels this TV can tune, 'vod' the catalogs of the installed apps, 'youtube' its videos. Each is bought separately from the service, so naming only what the request is about is what keeps a search fast. Not about which service carries something -- that is provider",
+        "default": [
+          "live",
+          "vod"
+        ]
+      },
+      "provider": {
+        "type": "string",
+        "description": "One service: 'tvplus', 'netflix', or 'broadcast' for the tuner. However a service's name is written it is understood, since case and separators never matter -- 'Apple TV', 'apple tv', and 'appletv' are one value -- and providers[] reports which services actually answered. It narrows within whatever kind selected, so 'tvplus' means the TV Plus channels under kind=live and the TV Plus app under kind=vod. Usually unnecessary: give it only when the request names a service. YouTube is a kind, not a provider",
+        "default": ""
+      },
+      "from_year": {
+        "type": "integer",
+        "description": "Earliest release year to include; 0 means no lower bound",
+        "minimum": 0,
+        "maximum": 9999,
+        "default": 0
+      },
+      "to_year": {
+        "type": "integer",
+        "description": "Latest release year to include; 0 means no upper bound",
+        "minimum": 0,
+        "maximum": 9999,
+        "default": 0
+      },
+      "limit": {
+        "type": "integer",
+        "description": "Maximum number of results to return",
+        "minimum": 1,
+        "maximum": 200,
+        "default": 20
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/appmanager.launch",
+    "http://tizen.org/privilege/internal/default/platform"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: matched content items and search facets",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of items in results, after limit"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total number of matched items before limit"
+          },
+          "search_complete": {
+            "type": "boolean",
+            "description": "True when the remote content catalog was reached; false when only local broadcast tuner channels answered"
+          },
+          "withheld_for_age": {
+            "type": "integer",
+            "description": "Number of matches withheld by TV parental control and account age rating, present when positive"
+          },
+          "results": {
+            "type": "array",
+            "description": "Matched watchable items, best first",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "description": "Opaque playback target to pass directly to Content_Play"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "live",
+                    "vod",
+                    "youtube"
+                  ],
+                  "description": "Corpus the item came from"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Content or channel title"
+                },
+                "channel": {
+                  "type": "string",
+                  "description": "Resolved channel number as 'major' or 'major-minor' when kind is live"
+                },
+                "service_name": {
+                  "type": "string",
+                  "description": "Live channel service name when present"
+                },
+                "genre": {
+                  "type": "string",
+                  "description": "Platform genre label when present"
+                },
+                "short_description": {
+                  "type": "string",
+                  "description": "Truncated synopsis when present"
+                },
+                "utc_start_time": {
+                  "type": "integer",
+                  "description": "Airing start as a Unix timestamp when positive"
+                },
+                "iso_start_time": {
+                  "type": "string",
+                  "description": "Airing start rendered as ISO 8601 UTC (YYYY-MM-DDTHH:MM:SSZ) paired with utc_start_time"
+                },
+                "duration_seconds": {
+                  "type": "integer",
+                  "description": "Runtime or airing length in seconds when positive"
+                },
+                "year": {
+                  "type": "integer",
+                  "description": "Release year when positive"
+                },
+                "age_rating": {
+                  "type": "string",
+                  "description": "Regional age rating label when present"
+                },
+                "provider": {
+                  "type": "string",
+                  "description": "Display name of the selected playback provider when present"
+                },
+                "license": {
+                  "type": "string",
+                  "description": "Offer terms such as subscription, free, rental, or buy when present"
+                },
+                "price": {
+                  "type": "string",
+                  "description": "Price text when the selected offer is paid"
+                },
+                "currency": {
+                  "type": "string",
+                  "description": "Currency code paired with price when present"
+                },
+                "provider_count": {
+                  "type": "integer",
+                  "description": "Number of provider offers when more than one is available"
+                },
+                "selected_because": {
+                  "type": "string",
+                  "description": "Reason the primary provider offer was chosen when present"
+                }
+              },
+              "required": [
+                "target",
+                "kind",
+                "title"
+              ]
+            }
+          },
+          "display_file": {
+            "type": "string",
+            "description": "Path to the generated display-cards JSON file for an interaction client when written"
+          },
+          "genres": {
+            "type": "array",
+            "description": "Genre breakdown across matched items, or across searched corpora when nothing matched",
+            "items": {
+              "type": "object",
+              "properties": {
+                "genre": {
+                  "type": "string",
+                  "description": "Exact platform genre string accepted by the genre argument"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of items carrying this genre"
+                }
+              },
+              "required": [
+                "genre",
+                "count"
+              ]
+            }
+          },
+          "providers": {
+            "type": "array",
+            "description": "Provider breakdown across matched items, or across searched corpora when nothing matched",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "description": "Canonical provider keyword accepted by the provider argument"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of items available from this provider"
+                }
+              },
+              "required": [
+                "provider",
+                "count"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "search_complete",
+          "results",
+          "genres",
+          "providers"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-content.so"
+  }
+}

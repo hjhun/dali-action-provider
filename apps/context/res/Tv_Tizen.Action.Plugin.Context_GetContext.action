@@ -1,0 +1,35 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Context_GetContext",
+  "type": "plugin",
+  "category": "Tizen.Action.Context",
+  "description": "Read the current value of one ContextEngine key",
+  "keyword": [
+    "context value",
+    "current context",
+    "device context",
+    "read context",
+    "context key",
+    "contextengine"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "plugin": {"type": "string", "description": "Catalog plugin name"},
+      "key": {"type": "string", "description": "Catalog key name"},
+      "guid": {"type": "string", "description": "Account identity from Setting/guid; never guess"},
+      "puid": {"type": "string", "description": "Profile identity from Multiprofile/ActiveProfile; never guess"}
+    },
+    "required": ["plugin", "key"]
+  },
+  "requiredPrivileges": ["http://tizen.org/privilege/appmanager.launch", "http://tizen.org/privilege/internal/default/platform"],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {"type": "string", "description": "success or error"},
+      "data": {"type": "object", "description": "Object payload, items array, or scalar value"},
+      "error": {"type": "object", "description": "Structured failure details", "properties": {"code": {"type": "string", "description": "Machine-readable error code"}, "message": {"type": "string", "description": "Failure explanation"}, "details": {"type": "object", "description": "Identity hints when needed"}}}
+    },
+    "required": ["status"]
+  },
+  "details": {"pluginPath": "libplugin-action-tv-context.so"}
+}

@@ -1,0 +1,91 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_Terminate",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Stop an app by display name or id and confirm it stopped",
+  "keyword": [
+    "terminate",
+    "close",
+    "quit",
+    "exit",
+    "stop",
+    "close app",
+    "quit app",
+    "stop app",
+    "exit app",
+    "kill app",
+    "terminate app",
+    "close application"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "app"
+    ],
+    "properties": {
+      "app": {
+        "type": "string",
+        "description": "Display-name keyword such as 'youtube', or an exact application id"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.kill"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: stop result",
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "description": "Application id that was asked to stop, resolved from the name when one was given"
+          },
+          "runs_as_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the app that actually runs when it differs from app_id, as with a store shell that hands off to a native app; null when the app runs as itself"
+          },
+          "was_running": {
+            "type": "boolean",
+            "description": "True when the app was running before this call"
+          },
+          "terminated": {
+            "type": "boolean",
+            "description": "True when the app is no longer running, also when it was not running to begin with; false means the kill was refused and the app still runs, even though status is success, so decide from this value and not from status"
+          }
+        },
+        "required": [
+          "app_id",
+          "runs_as_id",
+          "was_running",
+          "terminated"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

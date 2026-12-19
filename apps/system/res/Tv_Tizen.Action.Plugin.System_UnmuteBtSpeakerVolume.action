@@ -1,0 +1,32 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.System_UnmuteBtSpeakerVolume",
+  "type": "plugin",
+  "category": "Tizen.Action.System",
+  "description": "Unmute the Bluetooth speaker or headset output; fails with unavailable: when that output is not active",
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "Success": {
+        "type": "boolean",
+        "description": "True when the action was carried out, regardless of whether anything was found; false when it could not run"
+      },
+      "Reason": {
+        "type": "string",
+        "description": "Empty on a normal run; otherwise a prefix plus text such as noop:, clamped:, partial:, rejected: or unavailable:"
+      }
+    },
+    "required": [
+      "Success",
+      "Reason"
+    ]
+  },
+  "details": {
+    "pluginPath": "libbt-volume-plugin-action.so"
+  }
+}

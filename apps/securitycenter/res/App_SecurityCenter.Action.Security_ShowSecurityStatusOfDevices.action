@@ -1,0 +1,49 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ShowSecurityStatusOfDevices",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens the Security status of your devices dashboard, which shows the security status of the Samsung devices linked to the user's Samsung account. If the app is not installed yet, Security Center opens its home screen and prepares the app.",
+
+  "keyword": [
+
+    "security status of your devices",
+
+    "security status",
+
+    "device security status",
+
+    "security dashboard",
+
+    "devices dashboard",
+
+    "my devices security",
+
+    "knox matrix",
+
+    "connected devices security",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {}
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

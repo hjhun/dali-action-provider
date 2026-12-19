@@ -1,0 +1,49 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ShowEDP",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens Enhanced Device Protection (EDP), the Knox Matrix device protection app for Samsung TV. If the app is not installed yet, Security Center opens its home screen and prepares the app.",
+
+  "keyword": [
+
+    "edp",
+
+    "enhanced device protection",
+
+    "device protection",
+
+    "knox matrix",
+
+    "knox",
+
+    "protect device",
+
+    "device recovery",
+
+    "tv protection",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {}
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

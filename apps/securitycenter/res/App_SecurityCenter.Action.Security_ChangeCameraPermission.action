@@ -1,0 +1,59 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ChangeCameraPermission",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens the Security Center camera permission screen so the user can allow or deny camera access for apps. If an app name is given, that app is selected in the list.",
+
+  "keyword": [
+
+    "camera",
+
+    "camera permission",
+
+    "camera access",
+
+    "app permission",
+
+    "privacy",
+
+    "allow camera",
+
+    "deny camera",
+
+    "block camera",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "AppName": {
+
+        "type": "string",
+
+        "description": "Display name of the app whose camera permission should be changed, for example \"YouTube\". Omit to show all apps."
+
+      }
+
+    }
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

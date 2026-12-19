@@ -1,0 +1,104 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_ListRunning",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "List every running app, foreground and background",
+  "keyword": [
+    "running apps",
+    "list running",
+    "list running apps",
+    "background apps",
+    "running processes"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "include_service": {
+        "type": "boolean",
+        "description": "Also list background service contexts, which the user does not think of as running apps",
+        "default": false
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/packagemanager.info"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: running apps",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of apps in apps"
+          },
+          "apps": {
+            "type": "array",
+            "description": "Running apps, each with the id to pass to App_Terminate or App_Get",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app_id": {
+                  "type": "string",
+                  "description": "Application id"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Display name as the TV shows it"
+                },
+                "pid": {
+                  "type": "integer",
+                  "description": "Process id"
+                },
+                "state": {
+                  "type": "string",
+                  "description": "Process state as the app manager reports it",
+                  "enum": [
+                    "foreground",
+                    "background",
+                    "service",
+                    "terminated",
+                    "undefined"
+                  ]
+                }
+              },
+              "required": [
+                "app_id",
+                "label",
+                "pid",
+                "state"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "apps"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

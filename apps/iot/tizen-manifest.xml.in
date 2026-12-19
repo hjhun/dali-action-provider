@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.iot" version="0.1.0">
+    <profile name="common"/>
+    <label>IoT</label>
+
+    <ui-application appid="org.tizen.dali.iot" exec="dali-iot-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>IoT</label>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ShowCamera"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ShowMapView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ShowDevices"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ShowFavorites"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ShowRoutines"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.iot.service" exec="dali-iot-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>IoT Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_ControlDevice"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetDeviceCapabilityStatuses"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetDevices"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetLocations"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetRooms"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetScenes"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetSupportedCommands"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_RunScene"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetSelfLocation"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.IoT_GetSelfDevices"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.securitycenter" version="0.1.0">
+    <profile name="common"/>
+    <label>SecurityCenter</label>
+
+    <ui-application appid="org.tizen.dali.securitycenter" exec="dali-securitycenter-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>SecurityCenter</label>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ChangeCameraPermission.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ChangeMicrophonePermission.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ShowBugBounty.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ShowEDP.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ShowSecurityStatusOfDevices.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ShowWhitepaper.action"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+    </ui-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

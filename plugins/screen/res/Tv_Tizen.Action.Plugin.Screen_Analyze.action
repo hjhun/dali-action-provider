@@ -1,0 +1,51 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Screen_Analyze",
+  "type": "plugin",
+  "category": "Tizen.Action.Screen",
+  "description": "Analyze visible content on the current TV screen using visual QA. Serves one request at a time: call it sequentially, never in parallel (a concurrent call fails)",
+  "keyword": [
+    "vision",
+    "visible",
+    "on screen",
+    "screen content",
+    "visible content",
+    "visual qa",
+    "describe screen",
+    "inspect screen"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Specific visual question for the current screen"
+      }
+    },
+    "required": ["prompt"]
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch",
+    "http://com.samsung.tv.p2a-service/appdefined/p2a"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "description": {
+        "type": "string",
+        "description": "Visual analysis answer and description of the screen"
+      },
+      "content_type": {
+        "type": "string",
+        "description": "Detected content type on screen"
+      },
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-screen.so"
+  }
+}

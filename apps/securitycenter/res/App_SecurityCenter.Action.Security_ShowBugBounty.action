@@ -1,0 +1,45 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ShowBugBounty",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens the Samsung TV security bug bounty and vulnerability reporting page in the browser, where security issues can be reported to Samsung.",
+
+  "keyword": [
+
+    "bug bounty",
+
+    "security reporting",
+
+    "report vulnerability",
+
+    "vulnerability",
+
+    "security issue",
+
+    "report security bug",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {}
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

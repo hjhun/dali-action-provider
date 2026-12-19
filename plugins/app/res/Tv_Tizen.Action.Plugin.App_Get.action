@@ -1,0 +1,175 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_Get",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Get one installed app's version, running state, whether it is removable or PIN-locked, preload, install source, and package id",
+  "keyword": [
+    "get app",
+    "app details",
+    "app info",
+    "app status",
+    "app state",
+    "check app",
+    "app version",
+    "installed version",
+    "removable app",
+    "uninstall app",
+    "delete app",
+    "preloaded app",
+    "app package",
+    "install source"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "app"
+    ],
+    "properties": {
+      "app": {
+        "type": "string",
+        "description": "Display-name keyword such as 'netflix', or an exact application id"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/packagemanager.info"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: installed app metadata and live running state; pid and state belong to runs_as_id when that is set",
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "description": "Application id resolved from the name when one was given"
+          },
+          "label": {
+            "type": "string",
+            "description": "Display name as the TV shows it; empty when it cannot be read"
+          },
+          "type": {
+            "type": "string",
+            "description": "Component kind of the app",
+            "enum": [
+              "ui",
+              "service",
+              "widget",
+              "unknown"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True when the application is enabled"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True for an app marked nodisplay, which the TV app list hides"
+          },
+          "preload": {
+            "type": "boolean",
+            "description": "True when the app shipped preloaded with the TV image"
+          },
+          "package_id": {
+            "type": "string",
+            "description": "Package id that owns the application; empty when unavailable"
+          },
+          "installed_from": {
+            "type": "string",
+            "description": "Where the app was installed from",
+            "enum": [
+              "store",
+              "platform"
+            ]
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Installed app or package version; null when the platform or store record has none"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "True when the user set a PIN lock on removing this store app, which makes removable false until unlocked"
+          },
+          "removable": {
+            "type": "boolean",
+            "description": "True when the app can be removed right now (store-installed, allowed by the store, and not PIN-locked); platform apps are always false"
+          },
+          "runs_as_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the app that actually runs when it differs from app_id, as with a store shell that hands off to a native app; null when the app runs as itself"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "True when the app (or runs_as_id when set) currently has a running context"
+          },
+          "pid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Process id while running; null when running is false"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Process state while running; null when running is false",
+            "enum": [
+              "foreground",
+              "background",
+              "service",
+              "terminated",
+              "undefined",
+              null
+            ]
+          }
+        },
+        "required": [
+          "app_id",
+          "label",
+          "type",
+          "enabled",
+          "hidden",
+          "preload",
+          "package_id",
+          "installed_from",
+          "version",
+          "locked",
+          "removable",
+          "runs_as_id",
+          "running",
+          "pid",
+          "state"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

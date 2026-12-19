@@ -1,0 +1,31 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_DeletePvrRecording",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Delete a saved PVR recording.",
+  "keyword": ["broadcast", "delete", "pvr", "recording"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": ["Path"],
+    "properties": {
+      "Path": {"type": "string", "description": "Canonical recording path and entity identifier."},
+      "ChannelName": {"type": "string", "description": "Recorded channel name when available."},
+      "ProgramName": {"type": "string", "description": "Recorded program name when available."},
+      "Size": {"type": "integer", "description": "Recording file size in bytes when available."},
+      "Duration": {"type": "integer", "description": "Recording duration in seconds when available."},
+      "StartTime": {"type": "string", "description": "Optional recording start from GetPvrRecordings; ignored (Path identifies the recording). Accepts an RFC 3339 datetime with UTC offset or legacy Unix UTC seconds as decimal text."}
+    }
+  },
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "outputSchema": {
+    "type": "object",
+    "required": ["Success", "Reason"],
+    "properties": {
+      "Success": {"type": "boolean", "description": "Whether deletion was confirmed by the PVR service."},
+      "Reason": {"type": "string", "description": "Business result explanation."}
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

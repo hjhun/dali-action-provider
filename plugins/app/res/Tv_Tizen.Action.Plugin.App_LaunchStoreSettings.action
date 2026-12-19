@@ -1,0 +1,35 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_LaunchStoreSettings",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Open Apps settings",
+  "keyword": [
+    "store settings",
+    "app store settings",
+    "apps settings"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "storeId": {
+        "type": "string",
+        "description": "Store app ID to focus (e.g. 111399000128)"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_FindStoreApps",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Find apps in the TV Apps Store by name, whether or not they are installed; searches installable apps, not watchable videos or channels (Content_Find)",
+  "keyword": [
+    "store",
+    "download",
+    "app store",
+    "store apps",
+    "find store apps",
+    "find apps",
+    "search apps",
+    "store search",
+    "available apps"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "App names, matched as OR. Store titles are indexed in the TV's own language, so passing the brand as the user said it and its English spelling in one call is what covers both"
+      },
+      "limit": {
+        "type": "integer",
+        "description": "Maximum number of results to return",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 10
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/internet"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: matching store apps",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of apps in apps, after limit"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of store matches before limit; more than count means the list was cut"
+          },
+          "apps": {
+            "type": "array",
+            "description": "Matching store apps, best first",
+            "items": {
+              "type": "object",
+              "properties": {
+                "store_id": {
+                  "type": "string",
+                  "description": "Numeric store id to pass to App_Install, App_LaunchStoreDetail, or App_LaunchStoreSettings"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Store display title"
+                },
+                "vendor": {
+                  "type": "string",
+                  "description": "Publisher name when the store provides one"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Store version string when the store provides one"
+                },
+                "category": {
+                  "type": "string",
+                  "description": "Store category label when the store provides one"
+                },
+                "size": {
+                  "type": "string",
+                  "description": "Download size text when the store provides one"
+                },
+                "age_limit": {
+                  "type": "integer",
+                  "description": "Minimum age rating when positive"
+                },
+                "score": {
+                  "type": "number",
+                  "description": "Store rating when positive"
+                }
+              },
+              "required": [
+                "store_id",
+                "title"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "apps"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

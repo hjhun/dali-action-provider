@@ -1,0 +1,41 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.System_UnmuteWifiSpeakerVolume",
+  "type": "plugin",
+  "category": "Tizen.Action.System",
+  "description": "Unmute the Wi-Fi (multiroom) speaker output; fails with unavailable: when that output is not active",
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper returned by every action, carrying Success (whether the action was carried out, not whether it found anything) and Reason (empty on ordinary success; otherwise a prefix plus text - noop/clamped/partial/defaulted when Success is true, rejected/invalid/unsupported/unavailable when it is false)",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the action was carried out, regardless of whether anything was found; false when it could not run"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Empty on a normal run; otherwise a prefix plus text such as noop:, clamped:, partial:, rejected: or unavailable:"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      }
+    },
+    "required": [
+      "return"
+    ]
+  },
+  "details": {
+    "pluginPath": "libnetworkspeaker-plugin-actions.so"
+  }
+}

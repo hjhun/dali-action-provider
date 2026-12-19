@@ -1,0 +1,45 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ShowWhitepaper",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens the Samsung TV security whitepaper in Security Center, which explains how the TV protects the device and user data.",
+
+  "keyword": [
+
+    "whitepaper",
+
+    "security whitepaper",
+
+    "about device security",
+
+    "device security",
+
+    "tv security",
+
+    "security information",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {}
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

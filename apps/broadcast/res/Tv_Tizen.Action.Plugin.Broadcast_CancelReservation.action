@@ -1,0 +1,33 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_CancelReservation",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Cancel a scheduled Broadcast viewing or recording reservation. A recording that is starting or already active cannot be cancelled. Pass the Reservation as returned by GetReservations or AddReservation; only Id is used.",
+  "keyword": ["broadcast", "cancel", "reservation", "program", "schedule"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": ["Id"],
+    "properties": {
+      "Id": {"type": "string", "description": "Reservation identifier returned by AddReservation/GetReservations."},
+      "Channel": {"type": "object", "description": "Returned channel; ignored."},
+      "Program": {"type": "object", "description": "Returned program; ignored."},
+      "StartTime": {"type": "string", "description": "Returned start as an RFC 3339 datetime with UTC offset or legacy Unix UTC seconds as decimal text; ignored."},
+      "EndTime": {"type": "string", "description": "Returned end as an RFC 3339 datetime with UTC offset or legacy Unix UTC seconds as decimal text; ignored."},
+      "Kind": {"type": "string", "description": "Returned reservation kind; ignored."},
+      "Repeat": {"type": "string", "description": "Returned repeat mode; ignored."}
+    }
+  },
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "outputSchema": {
+    "type": "object",
+    "description": "Direct result of the reservation cancellation.",
+    "required": ["Success", "Reason"],
+    "properties": {
+      "Success": {"type": "boolean", "description": "Whether the cancellation succeeded."},
+      "Reason": {"type": "string", "description": "Business result explanation."}
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

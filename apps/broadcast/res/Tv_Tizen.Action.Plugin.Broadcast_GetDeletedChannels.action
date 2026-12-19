@@ -1,0 +1,47 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetDeletedChannels",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Read retained deleted RF channels in the active TV mode and its related TV Plus channels, not other configured TV modes. Unsupported or incomplete scope returns Success=false and an empty result.",
+  "keyword": ["broadcast", "get", "deleted", "channels", "hidden"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": ["return", "result"],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Action execution status.",
+        "required": ["Success", "Reason"],
+        "properties": {
+          "Success": {"type": "boolean", "description": "Whether the action completed successfully."},
+          "Reason": {"type": "string", "description": "Reason for the result or failure."}
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Retained deleted Channel entities for the active TV mode/antenna/profile plus related TV Plus. Permanently removed records cannot be listed. [] means either no results or failure; inspect return.Success and return.Reason.",
+        "items": {
+          "type": "object",
+          "description": "Deleted Channel entity with fields omitted when the source no longer provides them.",
+          "properties": {
+            "Id": {"type": "string", "description": "Stable provider channel identifier."},
+            "Major": {"type": "integer", "description": "Major channel number."},
+            "Minor": {"type": "integer", "description": "Minor channel number."},
+            "Name": {"type": "string", "description": "Channel display name."},
+            "ServiceId": {"type": "string", "description": "Decimal-text 64-bit broadcast service identifier."},
+            "ServiceProvider": {"type": "string", "description": "Broadcast service provider."},
+            "ChannelSourceId": {"type": "integer", "description": "Source identifier of the channel."}
+          }
+        }
+      }
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

@@ -1,0 +1,133 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Content_ListPrograms",
+  "type": "plugin",
+  "category": "Tizen.Action.Content",
+  "description": "List upcoming broadcast guide (EPG) programs on one live TV channel given a plain channel number or name string (such as \"530\", \"9-1\", or \"KBS2\", without \"channel:\"); returns program titles with utc_start_time and duration_seconds for viewing or recording reservations",
+  "keyword": [
+    "list programs",
+    "program guide",
+    "upcoming programs",
+    "epg",
+    "what's on",
+    "channel schedule",
+    "tv guide",
+    "tv schedule",
+    "broadcast schedule",
+    "channel lineup",
+    "airing schedule"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "channel"
+    ],
+    "properties": {
+      "channel": {
+        "type": "string",
+        "description": "Channel number as 'major' or 'major-minor', or the name the channel goes by, matched against this TV's lineup as Content_Play matches it"
+      },
+      "utc_start_time": {
+        "type": "integer",
+        "description": "Unix timestamp to start the window at; 0 means now",
+        "minimum": 0,
+        "default": 0
+      },
+      "duration_seconds": {
+        "type": "integer",
+        "description": "Length of the window to report",
+        "minimum": 60,
+        "maximum": 604800,
+        "default": 21600
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/appmanager.launch",
+    "http://tizen.org/privilege/internal/default/platform"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: resolved channel and broadcast guide entries",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Resolved channel number as 'major' or 'major-minor'"
+          },
+          "service_name": {
+            "type": "string",
+            "description": "Live channel service name"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of entries in programs"
+          },
+          "programs": {
+            "type": "array",
+            "description": "Upcoming broadcast guide entries in the requested window",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "Program title"
+                },
+                "utc_start_time": {
+                  "type": "integer",
+                  "description": "Program start as a Unix timestamp for viewing or recording reservations"
+                },
+                "iso_start_time": {
+                  "type": "string",
+                  "description": "Program start rendered as ISO 8601 UTC (YYYY-MM-DDTHH:MM:SSZ)"
+                },
+                "duration_seconds": {
+                  "type": "integer",
+                  "description": "Program length in seconds for viewing or recording reservations"
+                },
+                "genre": {
+                  "type": "string",
+                  "description": "Broadcast guide genre label when present"
+                }
+              },
+              "required": [
+                "title",
+                "utc_start_time",
+                "iso_start_time",
+                "duration_seconds"
+              ]
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "service_name",
+          "count",
+          "programs"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-content.so"
+  }
+}

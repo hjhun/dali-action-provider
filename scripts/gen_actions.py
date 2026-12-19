@@ -49,7 +49,7 @@ def load_category_actions_from_seq(seq_path: Path, category: str) -> list[str]:
             in_section = line == target
             continue
         if in_section:
-            actions.append(line)
+            actions.append(line.split()[0])
     return actions
 
 

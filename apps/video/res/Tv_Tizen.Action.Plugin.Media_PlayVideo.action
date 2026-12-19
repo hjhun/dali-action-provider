@@ -1,0 +1,38 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Media_PlayVideo",
+  "type": "plugin",
+  "category": "Tizen.Action.Media",
+  "description": "Play a local video file from an absolute filesystem or USB path (such as /media/...) on the TV video player; for TV channels, streaming VOD, or YouTube targets use Content_Play",
+  "keyword": [
+    "video file",
+    "local video",
+    "media file",
+    "video path",
+    "video player"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "filePath": {
+        "type": "string",
+        "description": "Absolute path to the video file (e.g. /media/USBDriveA1/movie.mp4)"
+      }
+    },
+    "required": ["filePath"]
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-media.so"
+  }
+}

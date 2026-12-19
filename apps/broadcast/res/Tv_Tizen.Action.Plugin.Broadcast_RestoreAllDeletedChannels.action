@@ -1,0 +1,24 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_RestoreAllDeletedChannels",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Restore retained active-scope RF by exact IDs and the complete TV Plus bulk scope (all profiles; related antenna when defined, otherwise global). Preflight both before writing; TV Plus first with public read-back, then RF. TV Plus resets locks and may globally renumber active virtual channels; locked candidates without PIN authorization fail before writing. No retry or rollback; API errors, partial or unknown effects fail even if changes occurred. Empty success requires both complete scopes.",
+  "keyword": ["broadcast", "restore", "all", "deleted", "channels", "hidden"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "outputSchema": {
+    "type": "object",
+    "required": ["Success", "Reason"],
+    "properties": {
+      "Success": {"type": "boolean", "description": "Whether the mutation succeeded."},
+      "Reason": {"type": "string", "description": "Business result explanation."}
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

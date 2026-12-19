@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.broadcast" version="0.1.0">
+    <profile name="common"/>
+    <label>Broadcast</label>
+
+    <ui-application appid="org.tizen.dali.broadcast" exec="dali-broadcast-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>Broadcast</label>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_AddChannelToFavoriteList.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_AddReservation.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_CancelReservation.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_CheckChannelInFavoriteList.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_DeleteChannels.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_DeletePvrRecording.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetChannelsFromFavoriteList.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetDeletedChannels.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetFavoriteLists.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetPrograms.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetPvrRecordings.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_GetReservations.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_PlayPvrRecording.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_RemoveChannelFromFavoriteList.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_RestoreAllDeletedChannels.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_RestoreDeletedChannels.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Broadcast_SearchChannels.action"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_ControlPvr"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetCurrentChannel"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetCurrentProgram"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_LowerChannel"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_PlayPvrRecording"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_RaiseChannel"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_SetSource"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_StartPvrRecording"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_StartPvrTimeshift"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_StopPvrRecording"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_StopPvrTimeshift"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_TuneChannel"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_TunePreviousChannel"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.broadcast.service" exec="dali-broadcast-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>Broadcast Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_AddChannelToFavoriteList"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_AddReservation"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_CancelReservation"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_CheckChannelInFavoriteList"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_DeleteChannels"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_DeletePvrRecording"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetChannelsFromFavoriteList"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetCurrentSourceInfo"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetDeletedChannels"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetFavoriteLists"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetPvrRecordings"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetReservations"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetSourceInfo"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_RemoveChannelFromFavoriteList"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_RestoreAllDeletedChannels"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_RestoreDeletedChannels"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_GetPrograms"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Broadcast_SearchChannels"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.multiview" version="0.1.0">
+    <profile name="common"/>
+    <label>MultiView</label>
+
+    <ui-application appid="org.tizen.dali.multiview" exec="dali-multiview-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>MultiView</label>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_AddApp"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_Close"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_Launch"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_LaunchSplit"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_OpenPip"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_RemoveApp"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_SetFocus"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_SetFullscreen"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_SetPipPosition"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_SetScreenSize"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_SwapPip"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.multiview.service" exec="dali-multiview-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>MultiView Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_GetModeInfo"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_GetRunningApps"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.MultiView_GetSupportedApps"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

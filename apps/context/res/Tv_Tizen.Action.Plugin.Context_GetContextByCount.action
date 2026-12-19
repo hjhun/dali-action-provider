@@ -1,0 +1,35 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Context_GetContextByCount",
+  "type": "plugin",
+  "category": "Tizen.Action.Context",
+  "description": "Read the newest N records of a ContextEngine history key",
+  "keyword": [
+    "context history",
+    "recent context",
+    "latest records",
+    "history count",
+    "context count"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "plugin": {"type": "string", "description": "Catalog plugin name"},
+      "key": {"type": "string", "description": "Catalog key name"},
+      "count": {"type": "integer", "description": "Positive number of newest records"},
+      "guid": {"type": "string", "description": "Account identity from Setting/guid; never guess"},
+      "puid": {"type": "string", "description": "Profile identity from Multiprofile/ActiveProfile; never guess"}
+    },
+    "required": ["plugin", "key", "count"]
+  },
+  "requiredPrivileges": ["http://tizen.org/privilege/appmanager.launch", "http://tizen.org/privilege/internal/default/platform"],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {"type": "string", "description": "success or error"},
+      "data": {"type": "object", "description": "Context records under items or service fields"},
+      "error": {"type": "object", "description": "Structured failure details", "properties": {"code": {"type": "string", "description": "Machine-readable error code"}, "message": {"type": "string", "description": "Failure explanation"}, "details": {"type": "object", "description": "Identity hints when needed"}}}
+    },
+    "required": ["status"]
+  },
+  "details": {"pluginPath": "libplugin-action-tv-context.so"}
+}

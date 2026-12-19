@@ -1,0 +1,30 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Context_GetCatalog",
+  "type": "plugin",
+  "category": "Tizen.Action.Context",
+  "description": "List ContextEngine plugins and keys available on this TV. Without plugins, returns a summary (plugin names and key names); pass plugins to get those plugins' key descriptions, type, scope and share_mode",
+  "keyword": [
+    "context catalog",
+    "context keys",
+    "context plugins",
+    "available keys",
+    "contextengine"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "plugins": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Plugin names from the summary; omit to get the plugin summary"}
+    }
+  },
+  "requiredPrivileges": ["http://tizen.org/privilege/appmanager.launch", "http://tizen.org/privilege/internal/default/platform"],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {"type": "string", "description": "success or error"},
+      "data": {"type": "object", "description": "Summary items {plugin, key_count, keys} or the requested plugins' full key entries; array responses are wrapped in items"},
+      "error": {"type": "object", "description": "Structured failure details", "properties": {"code": {"type": "string", "description": "Machine-readable error code"}, "message": {"type": "string", "description": "Failure explanation"}, "details": {"type": "object", "description": "Valid plugin names for an unknown plugin"}}}
+    },
+    "required": ["status"]
+  },
+  "details": {"pluginPath": "libplugin-action-tv-context.so"}
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.context" version="0.1.0">
+    <profile name="common"/>
+    <label>Context</label>
+
+    <service-application appid="org.tizen.dali.context.service" exec="dali-context-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>Context Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Context_GetCatalog.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Context_GetContext.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Context_GetContextByCount.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Context_GetContextByTimestamp.action"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Context_GetCatalog"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Context_GetSensitiveContext"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Context_GetWeatherForecast"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Context_GetData"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

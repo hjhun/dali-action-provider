@@ -1,0 +1,39 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_LaunchMyContentsUsb",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Open USB storage in MyContents file browser. If devicePath is omitted, the primary USB device is resolved automatically.",
+  "keyword": [
+    "open usb",
+    "usb storage",
+    "usb drive",
+    "mycontents",
+    "file browser",
+    "external storage"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "devicePath": {
+        "type": "string",
+        "description": "USB mount path (e.g. /opt/media/USBDriveA1)"
+      }
+    },
+    "required": []
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

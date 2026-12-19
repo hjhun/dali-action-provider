@@ -1,0 +1,69 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_GetForeground",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Get the single app that currently has window input focus (app_id, display label, and pid) for live screen inspection or app control. Returns not_found on live broadcast or system screens. For foreground app session duration, launch time, or the previously used app, query ContextEngine CAF/AppInfo instead",
+  "keyword": [
+    "foreground",
+    "foreground app",
+    "focused app",
+    "current app",
+    "active app",
+    "active window",
+    "frontmost app"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: the app that has focus",
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "description": "Application id of the focused app; feed it to App_Terminate, App_Get, or View_GetAnnotatedViews"
+          },
+          "label": {
+            "type": "string",
+            "description": "Display name of the focused app; empty when it cannot be read"
+          },
+          "pid": {
+            "type": "integer",
+            "description": "Process id of the focused app"
+          }
+        },
+        "required": [
+          "app_id",
+          "label",
+          "pid"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

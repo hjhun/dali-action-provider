@@ -1,0 +1,47 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetPvrRecordings",
+  "category": "Tizen.Action.Broadcast",
+  "description": "List saved PVR recordings from the platform catalog.",
+  "keyword": ["broadcast", "get", "pvr", "recordings"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": ["return", "result"],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Action execution status.",
+        "required": ["Success", "Reason"],
+        "properties": {
+          "Success": {"type": "boolean", "description": "Whether the recording list was retrieved."},
+          "Reason": {"type": "string", "description": "Reason for the result or failure."}
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Saved Broadcast Recording entities.",
+        "items": {
+          "type": "object",
+          "description": "Broadcast Recording entity.",
+          "required": ["Path"],
+          "properties": {
+            "Path": {"type": "string", "description": "Canonical recording path and entity identifier."},
+            "ChannelName": {"type": "string", "description": "Recorded channel name when available."},
+            "ProgramName": {"type": "string", "description": "Recorded program name when available."},
+            "Size": {"type": "integer", "description": "File size in bytes."},
+            "Duration": {"type": "integer", "description": "Duration in seconds."},
+            "StartTime": {"type": "string", "description": "Recording start as an RFC 3339 datetime in UTC (Z)."}
+          }
+        }
+      }
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

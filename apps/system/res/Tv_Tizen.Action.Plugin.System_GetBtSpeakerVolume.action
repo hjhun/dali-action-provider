@@ -1,0 +1,60 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume",
+  "type": "plugin",
+  "category": "Tizen.Action.System",
+  "description": "Get volume level and mute state of the Bluetooth speaker or headset output; Level is -1 when that output cannot report it; fails with unavailable: when that output is not active",
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper returned by every action, carrying Success (whether the action was carried out, not whether it found anything) and Reason (empty on ordinary success; otherwise a prefix plus text - noop/clamped/partial/defaulted when Success is true, rejected/invalid/unsupported/unavailable when it is false)",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the action was carried out, regardless of whether anything was found; false when it could not run"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Empty on a normal run; otherwise a prefix plus text such as noop:, clamped:, partial:, rejected: or unavailable:"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "description": "Volume state carrying Level and Muted",
+        "properties": {
+          "Level": {
+            "type": "integer",
+            "description": "Volume level as an integer within the device's range, typically 0 to 100; -1 when the current output cannot report its level"
+          },
+          "Muted": {
+            "type": "boolean",
+            "description": "True when audio is muted; Level is kept for unmuting"
+          }
+        },
+        "required": [
+          "Level",
+          "Muted"
+        ]
+      }
+    },
+    "required": [
+      "return",
+      "result"
+    ]
+  },
+  "details": {
+    "pluginPath": "libbt-volume-plugin-action.so"
+  }
+}

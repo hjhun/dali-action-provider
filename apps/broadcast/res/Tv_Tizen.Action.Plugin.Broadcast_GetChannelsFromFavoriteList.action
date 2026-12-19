@@ -1,0 +1,57 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetChannelsFromFavoriteList",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Return Channel[*] assigned to a favorite list through Managed TVS.",
+  "keyword": ["broadcast", "get", "channels", "from", "favorite", "list", "favorites"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": ["FavoriteList"],
+    "properties": {
+      "FavoriteList": {
+        "type": "object",
+        "description": "Favorite-list reference. ListId is between 1 and 5.",
+        "required": ["ListId"],
+        "properties": {
+          "ListId": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Favorite-list number from 1 through 5."},
+          "Name": {"type": "string", "description": "Optional presentation name; ignored for identification."}
+        }
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "required": ["return", "result"],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Action execution status.",
+        "required": ["Success", "Reason"],
+        "properties": {
+          "Success": {"type": "boolean", "description": "Whether the action completed successfully."},
+          "Reason": {"type": "string", "description": "Reason for the result or failure."}
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Result Channel entities.",
+        "items": {
+          "type": "object",
+          "description": "Broadcast Channel entity.",
+          "properties": {
+            "Id": {"type": "string", "description": "Channel identifier."},
+            "Major": {"type": "integer", "description": "Major channel number."},
+            "Minor": {"type": "integer", "description": "Minor channel number."},
+            "Name": {"type": "string", "description": "Channel display name."},
+            "ServiceId": {"type": "string", "description": "Broadcast service identifier."},
+            "ServiceProvider": {"type": "string", "description": "Broadcast service provider."},
+            "ChannelSourceId": {"type": "integer", "description": "Source identifier of the channel."}
+          }
+        }
+      }
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

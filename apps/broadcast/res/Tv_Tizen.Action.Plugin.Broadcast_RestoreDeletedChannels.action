@@ -1,0 +1,41 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_RestoreDeletedChannels",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Selectively restore validated retained deleted RF services in the active TV mode through public TVS RestoreServiceList. TV Plus channels cannot be restored selectively; use RestoreAllDeletedChannels to restore all deleted channels in scope, including TV Plus. Success requires public read-back of every service; partial or unconfirmed outcomes fail without write retry or rollback.",
+  "keyword": ["broadcast", "restore", "deleted", "channels", "hidden"],
+  "type": "plugin",
+  "inputSchema": {
+    "type": "object",
+    "required": ["channels"],
+    "properties": {
+      "channels": {
+        "type": "array",
+        "description": "Non-empty list of deleted channel references; Id or ServiceId takes precedence, and both must agree if supplied. Otherwise use Major with optional Minor; if Minor has no match in the retained deleted lookup scope, try Major alone in that scope. If more than one channel matches, pass ServiceId instead.",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "object",
+          "description": "Channel reference by ServiceId, Id, or Major and optional Minor.",
+          "properties": {
+            "Id": {"type": "string", "description": "Channel identifier."},
+            "Major": {"type": "integer", "minimum": 1, "maximum": 65534, "description": "Major channel number."},
+            "Minor": {"type": "integer", "minimum": 0, "maximum": 65534, "description": "Minor channel number."},
+            "ServiceId": {"type": "string", "description": "Decimal-text 64-bit broadcast service identifier."}
+          }
+        }
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "outputSchema": {
+    "type": "object",
+    "required": ["Success", "Reason"],
+    "properties": {
+      "Success": {"type": "boolean", "description": "Whether the mutation succeeded."},
+      "Reason": {"type": "string", "description": "Business result explanation."}
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Context_GetContextByTimestamp",
+  "type": "plugin",
+  "category": "Tizen.Action.Context",
+  "description": "Read ContextEngine history between device-local dates or times",
+  "keyword": [
+    "context history",
+    "context time range",
+    "context date range",
+    "timestamp history"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "plugin": {"type": "string", "description": "Catalog plugin name"},
+      "key": {"type": "string", "description": "Catalog key name"},
+      "start_time": {"type": "string", "description": "YYYY-MM-DD, YYYY-MM-DD HH:MM:SS, or now; local time"},
+      "end_time": {"type": "string", "description": "YYYY-MM-DD, YYYY-MM-DD HH:MM:SS, or now; local time"},
+      "guid": {"type": "string", "description": "Account identity from Setting/guid; never guess"},
+      "puid": {"type": "string", "description": "Profile identity from Multiprofile/ActiveProfile; never guess"}
+    },
+    "required": ["plugin", "key", "start_time", "end_time"]
+  },
+  "requiredPrivileges": ["http://tizen.org/privilege/appmanager.launch", "http://tizen.org/privilege/internal/default/platform"],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {"type": "string", "description": "success or error"},
+      "data": {"type": "object", "description": "Context records under items or service fields"},
+      "error": {"type": "object", "description": "Structured failure details", "properties": {"code": {"type": "string", "description": "Machine-readable error code"}, "message": {"type": "string", "description": "Failure explanation"}, "details": {"type": "object", "description": "Identity hints when needed"}}}
+    },
+    "required": ["status"]
+  },
+  "details": {"pluginPath": "libplugin-action-tv-context.so"}
+}

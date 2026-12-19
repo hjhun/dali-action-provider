@@ -1,0 +1,201 @@
+{
+
+  "version": "v2",
+
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_SearchChannels",
+
+  "type": "plugin",
+
+  "category": "Tizen.Action.Broadcast",
+
+  "description": "Finds every channel whose name contains what the user said (KBS: KBS1, KBS2) or that has a given channel number (11: every 11-x channel), each with Name and the Major/Minor or ServiceId other Broadcast actions take",
+
+  "keyword": ["broadcast", "search", "channels", "channel", "name", "find"],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "Name": {
+
+        "type": "string",
+
+        "description": "Channel name as the user said it, such as KBS; matched case-insensitively as a substring of the name in the current menu language, so KBS returns both KBS1 and KBS2; no wildcards; an empty or whitespace-only Name is rejected with invalid:. Name or Major is required"
+
+      },
+
+      "Major": {
+
+        "type": "integer",
+
+        "minimum": 1,
+
+        "maximum": 65534,
+
+        "description": "Channel number as the user said it, the part before the dash in 7-1; returns every channel with this number, so several services sharing one number all appear. Name or Major is required; with both, a channel must match both"
+
+      },
+
+      "Minor": {
+
+        "type": "integer",
+
+        "minimum": 0,
+
+        "maximum": 65534,
+
+        "description": "Part after the dash in 7-1; needs Major. When no channel has this Minor, the channels numbered Major are returned and Status.Reason says so"
+
+      },
+
+      "Limit": {
+
+        "type": "integer",
+
+        "description": "Maximum number of results to return, applied after the Name and number filters; defaults to 10, and a value above 500 is capped to 500, which Status.Reason may report. When more channels match than Limit, Status.Reason says how many matched"
+
+      }
+
+    }
+
+  },
+
+  "requiredPrivileges": [],
+
+  "outputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "return": {
+
+        "type": "object",
+
+        "description": "Result wrapper returned by every action, carrying Success (whether the action was carried out, not whether it found anything) and Reason (empty on ordinary success; otherwise a prefix plus text - noop/clamped/partial/defaulted when Success is true, rejected/invalid/unsupported/unavailable when it is false)",
+
+        "properties": {
+
+          "Success": {
+
+            "type": "boolean",
+
+            "description": "True when the action was carried out, regardless of whether anything was found; false when it could not run"
+
+          },
+
+          "Reason": {
+
+            "type": "string",
+
+            "description": "Empty on a normal run; otherwise a prefix plus text such as noop:, clamped:, partial:, rejected: or unavailable:"
+
+          }
+
+        },
+
+        "required": [
+
+          "Success",
+
+          "Reason"
+
+        ]
+
+      },
+
+      "result": {
+
+        "type": "array",
+
+        "description": "Channels that match Name and the number, in channel list order; empty when none matches",
+
+        "items": {
+
+          "type": "object",
+
+          "description": "A broadcast channel with Major, Minor, Name, ServiceId, ServiceProvider, and ChannelSourceId",
+
+          "required": [
+
+            "Name"
+
+          ],
+
+          "properties": {
+
+            "Major": {
+
+              "type": "integer",
+
+              "description": "Major channel number, the part before the dash in 7-1"
+
+            },
+
+            "Minor": {
+
+              "type": "integer",
+
+              "description": "Minor channel number, the part after the dash in 7-1; absent when the number has none"
+
+            },
+
+            "Name": {
+
+              "type": "string",
+
+              "description": "Channel name as broadcast or as the user renamed it, such as KBS1"
+
+            },
+
+            "ServiceId": {
+
+              "type": "string",
+
+              "description": "64-bit service id as decimal text, copied from a returned Channel; an alternative to Major/Minor"
+
+            },
+
+            "ServiceProvider": {
+
+              "type": "string",
+
+              "description": "Name of the broadcaster or operator providing the channel"
+
+            },
+
+            "ChannelSourceId": {
+
+              "type": "integer",
+
+              "description": "Numeric tuner source id copied from a returned Channel, not a source name such as air or cable"
+
+            }
+
+          }
+
+        }
+
+      }
+
+    },
+
+    "required": [
+
+      "return",
+
+      "result"
+
+    ]
+
+  },
+
+  "details": {
+
+    "pluginPath": "libchannel-provider-action.so"
+
+  }
+
+}

@@ -1,0 +1,101 @@
+{
+
+  "name": "Tv_Tizen.Action.Plugin.Photo_OpenPhoneStorage",
+
+  "type": "plugin",
+
+  "category": "Tizen.Action.Photo",
+
+  "description": "Connect a phone or tablet paired via Storage Share (wireless pairing, not USB) and open its stored photos on the TV. Resolves the device by name or MAC; without a specific device it connects when exactly one device is paired, otherwise it opens the Connected Devices panel",
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "device_name": {
+
+        "type": "string",
+
+        "description": "Paired device name from Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices, e.g. 'Galaxy S24'; omit for a generic reference such as 'my phone'"
+
+      },
+
+      "device_mac": {
+
+        "type": "string",
+
+        "description": "Paired device MAC address, alternative to device_name"
+
+      },
+
+      "user_query": {
+
+        "type": "string",
+
+        "description": "User utterance translated into English, device names kept unchanged"
+
+      }
+
+    },
+
+    "required": []
+
+  },
+
+  "requiredPrivileges": [],
+
+  "outputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "status": {
+
+        "type": "string",
+
+        "enum": ["gadget_launched", "connected", "already_connected"],
+
+        "description": "Outcome; gadget_launched means no single paired device matched and the Connected Devices panel was opened"
+
+      },
+
+      "device_mac": {
+
+        "type": "string",
+
+        "description": "MAC address of the resolved device, empty for gadget_launched"
+
+      },
+
+      "mount_path": {
+
+        "type": "string",
+
+        "description": "Mounted storage path, set for connected and already_connected"
+
+      },
+
+      "message": {
+
+        "type": "string",
+
+        "description": "Human-readable outcome"
+
+      }
+
+    },
+
+    "required": ["status"]
+
+  },
+
+  "details": {
+
+    "pluginPath": "libaction-storageshare.so"
+
+  }
+
+}

@@ -1,0 +1,130 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_List",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "List installed apps, optionally only those matching a name; lists installed apps, not TV channels or watchable media (Content_Find)",
+  "keyword": [
+    "installed apps",
+    "list apps",
+    "app list",
+    "all apps",
+    "installed applications"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Case-insensitive substring matched against display name and application id; omit to list every app",
+        "default": ""
+      },
+      "type": {
+        "type": "string",
+        "description": "Component kind to keep; all keeps every kind",
+        "enum": [
+          "ui",
+          "service",
+          "widget",
+          "all"
+        ],
+        "default": "ui"
+      },
+      "include_hidden": {
+        "type": "boolean",
+        "description": "Include apps marked nodisplay, which do not appear in the TV app list",
+        "default": false
+      },
+      "limit": {
+        "type": "integer",
+        "description": "Maximum number of apps to return; 0 returns all",
+        "minimum": 0,
+        "default": 0
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/packagemanager.info"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: matching apps",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of apps in apps, after limit"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of apps that matched before limit; more than count means the list was cut"
+          },
+          "apps": {
+            "type": "array",
+            "description": "Matching apps",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app_id": {
+                  "type": "string",
+                  "description": "Application id"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Display name as the TV shows it"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Component kind of the app",
+                  "enum": [
+                    "ui",
+                    "service",
+                    "widget",
+                    "unknown"
+                  ]
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "True for an app the TV app list never shows"
+                }
+              },
+              "required": [
+                "app_id",
+                "label",
+                "type",
+                "hidden"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "apps"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

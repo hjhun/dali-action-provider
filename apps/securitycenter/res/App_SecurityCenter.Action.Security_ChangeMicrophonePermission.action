@@ -1,0 +1,61 @@
+{
+
+  "version": "v2",
+
+  "name": "App_SecurityCenter.Action.Security_ChangeMicrophonePermission",
+
+  "type": "appControl",
+
+  "category": "SecurityCenter.Action.Security",
+
+  "description": "Opens the Security Center microphone permission screen so the user can allow or deny microphone access for apps. If an app name is given, that app is selected in the list.",
+
+  "keyword": [
+
+    "microphone",
+
+    "mic",
+
+    "microphone permission",
+
+    "microphone access",
+
+    "app permission",
+
+    "privacy",
+
+    "allow microphone",
+
+    "deny microphone",
+
+    "block microphone",
+
+    "security center"
+
+  ],
+
+  "inputSchema": {
+
+    "type": "object",
+
+    "properties": {
+
+      "AppName": {
+
+        "type": "string",
+
+        "description": "Display name of the app whose microphone permission should be changed, for example \"YouTube\". Omit to show all apps."
+
+      }
+
+    }
+
+  },
+
+  "details": {
+
+    "appid": "com.samsung.tv.SecurityCenter"
+
+  }
+
+}

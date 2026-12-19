@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.camera" version="0.1.0">
+    <profile name="common"/>
+    <label>Camera</label>
+
+    <ui-application appid="org.tizen.dali.camera" exec="dali-camera-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>Camera</label>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Camera_TakePhoto"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Camera_AnalyzeView"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.camera.service" exec="dali-camera-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>Camera Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Camera_GetStatus"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://developer.samsung.com/privilege/camera</privilege>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+    </privileges>
+</manifest>

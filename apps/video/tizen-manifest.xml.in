@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.video" version="0.1.0">
+    <profile name="common"/>
+    <label>Video</label>
+
+    <ui-application appid="org.tizen.dali.video" exec="dali-video-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>Video</label>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Content_Find.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Content_ListPrograms.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Content_Play.action"/>
+        <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Media_PlayVideo.action"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetFocusedView"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_Control"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_GetCurrent"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_Play"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_PlayFile"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_SearchAndPlay"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_SetState"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_SetSubtitle"/>
+    </ui-application>
+
+    <service-application appid="org.tizen.dali.video.service" exec="dali-video-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+        <label>Video Background Service</label>
+        <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_AddToWatchlist"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_GetDetails"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_GetSeriesEpisodes"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_GetWatchlist"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_RemoveFromWatchlist"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_Search"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_SearchContent"/>
+        <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Video_SearchSeries"/>
+    </service-application>
+
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/datasharing</privilege>
+        <privilege>http://tizen.org/privilege/externalstorage</privilege>
+        <privilege>http://tizen.org/privilege/internet</privilege>
+        <privilege>http://tizen.org/privilege/mediacontroller.client</privilege>
+        <privilege>http://tizen.org/privilege/mediastorage</privilege>
+    </privileges>
+</manifest>

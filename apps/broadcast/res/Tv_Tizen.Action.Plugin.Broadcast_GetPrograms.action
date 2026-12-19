@@ -1,0 +1,161 @@
+{
+  "version": "v2",
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetPrograms",
+  "type": "plugin",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Lists EPG Programs airing in a time window on one channel of the current tuner, by StartTime; defaults: tuned channel, next 24 h. Only what is on now: Tv_Tizen.Action.Broadcast_GetCurrentProgram",
+  "keyword": ["broadcast", "get", "programs", "program", "epg", "guide", "schedule"],
+  "inputSchema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+      "Channel": {
+        "type": "object",
+        "description": "Channel to look at; omitted means the currently tuned channel. Id or ServiceId takes precedence, and both must agree if supplied. Otherwise use Major with optional Minor; if Minor has no match, try Major alone. For duplicate numbers use the tuned matching channel, otherwise the lowest ServiceId.",
+        "properties": {
+          "Id": {
+            "type": "string",
+            "description": "Channel Id copied from a returned Channel (ch: followed by the decimal ServiceId)."
+          },
+          "Major": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65534,
+            "description": "Major channel number, the part before the dash in 7-1"
+          },
+          "Minor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65534,
+            "description": "Minor channel number, the part after the dash in 7-1; absent when the number has none"
+          },
+          "ServiceId": {
+            "type": "string",
+            "description": "64-bit service id as decimal text, copied from a returned Channel; an alternative to Major/Minor"
+          }
+        }
+      },
+      "From": {
+        "type": "string",
+        "description": "Start of the window, inclusive, as an RFC 3339 datetime with UTC offset; defaults to now"
+      },
+      "To": {
+        "type": "string",
+        "description": "End of the window, exclusive, as an RFC 3339 datetime with UTC offset; defaults to 24 hours after From"
+      },
+      "Limit": {
+        "type": "integer",
+        "description": "Maximum number of results to return; defaults to 100, and a value above 500 is capped to 500, which Status.Reason may report"
+      }
+    }
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Result wrapper returned by every action, carrying Success (whether the action was carried out, not whether it found anything) and Reason (empty on ordinary success; otherwise a prefix plus text - noop/clamped/partial/defaulted when Success is true, rejected/invalid/unsupported/unavailable when it is false)",
+        "properties": {
+          "Success": {
+            "type": "boolean",
+            "description": "True when the action was carried out, regardless of whether anything was found; false when it could not run"
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Empty on a normal run; otherwise a prefix plus text such as noop:, clamped:, partial:, rejected: or unavailable:"
+          }
+        },
+        "required": [
+          "Success",
+          "Reason"
+        ]
+      },
+      "result": {
+        "type": "array",
+        "description": "EPG programs that air at any moment inside the window, so the one on air at From comes first",
+        "items": {
+          "type": "object",
+          "description": "An EPG program: Id, Title, Channel, StartTime, EndTime, Genre, AgeRating, Description, and IsLive",
+          "properties": {
+            "Id": {
+              "type": "string",
+              "description": "Program identifier prog:<ServiceId>:<start>, with start in Unix UTC seconds; copy this into Program.Id of Tv_Tizen.Action.Plugin.Broadcast_AddReservation."
+            },
+            "Title": {
+              "type": "string",
+              "description": "Title of the program as the electronic program guide lists it"
+            },
+            "Channel": {
+              "type": "object",
+              "description": "A broadcast channel with Major, Minor, Name, ServiceId, ServiceProvider, and ChannelSourceId",
+              "properties": {
+                "Major": {
+                  "type": "integer",
+                  "description": "Major channel number, the part before the dash in 7-1"
+                },
+                "Minor": {
+                  "type": "integer",
+                  "description": "Minor channel number, the part after the dash in 7-1; absent when the number has none"
+                },
+                "Name": {
+                  "type": "string",
+                  "description": "Channel name as broadcast or as the user renamed it, such as KBS1"
+                },
+                "ServiceId": {
+                  "type": "string",
+                  "description": "64-bit service id as decimal text, copied from a returned Channel; an alternative to Major/Minor"
+                },
+                "ServiceProvider": {
+                  "type": "string",
+                  "description": "Name of the broadcaster or operator providing the channel"
+                },
+                "ChannelSourceId": {
+                  "type": "integer",
+                  "description": "Numeric tuner source id copied from a returned Channel, not a source name such as air or cable"
+                }
+              }
+            },
+            "StartTime": {
+              "type": "string",
+              "description": "When the program starts airing, as an RFC 3339 datetime with UTC offset"
+            },
+            "EndTime": {
+              "type": "string",
+              "description": "When the program ends airing, as an RFC 3339 datetime with UTC offset"
+            },
+            "Genre": {
+              "type": "string",
+              "description": "EPG genre of the program, such as news, drama or sports"
+            },
+            "AgeRating": {
+              "type": "string",
+              "description": "Age rating label of the program as the EPG carries it"
+            },
+            "Description": {
+              "type": "string",
+              "description": "Synopsis of the program as the electronic program guide carries it"
+            },
+            "IsLive": {
+              "type": "boolean",
+              "description": "True while the guide marks the program as on air now; false for a program that has not started or has ended"
+            }
+          },
+          "required": [
+            "Title",
+            "StartTime",
+            "EndTime",
+            "IsLive"
+          ]
+        }
+      }
+    },
+    "required": [
+      "return",
+      "result"
+    ]
+  },
+  "details": {
+    "pluginPath": "libchannel-provider-action.so"
+  }
+}

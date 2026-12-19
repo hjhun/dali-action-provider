@@ -1,0 +1,100 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_Install",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Install an app from the TV Apps Store by its store id",
+  "keyword": [
+    "install",
+    "download",
+    "install app",
+    "download app",
+    "add app",
+    "store install",
+    "install application"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "store_id"
+    ],
+    "properties": {
+      "store_id": {
+        "type": "string",
+        "description": "Numeric id the store installs by, as find_store_apps reports it. Not an application id -- that one exists only once the app is installed, which is why it cannot name what to install"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/packagemanager.admin",
+    "http://tizen.org/privilege/internet"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: installed store app",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Numeric store id that was installed"
+          },
+          "app_id": {
+            "type": "string",
+            "description": "Installed Tizen application id; feed it to App_Launch or App_Get"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display title recorded by the store; null when empty"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Installed app version recorded by the store; null when empty"
+          },
+          "installed": {
+            "type": "boolean",
+            "description": "True when the app is installed on the TV"
+          },
+          "already_installed": {
+            "type": "boolean",
+            "description": "True when the app was already installed before this call and nothing was downloaded"
+          }
+        },
+        "required": [
+          "store_id",
+          "app_id",
+          "title",
+          "version",
+          "installed",
+          "already_installed"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

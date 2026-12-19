@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.plugin.app" version="0.1.0" type="rpk" res-type="org.tizen.action.plugin.app" res-version="1.0.0">
+    <label>App Plugin</label>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_FindStoreApps.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_Get.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_GetForeground.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_Install.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_Launch.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_LaunchMyContentsUsb.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_LaunchStoreDetail.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_LaunchStoreSettings.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_List.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_ListRunning.action"/>
+    <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_Terminate.action"/>
+    <privileges>
+        <privilege>http://tizen.org/privilege/appmanager.kill</privilege>
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <privilege>http://tizen.org/privilege/internet</privilege>
+        <privilege>http://tizen.org/privilege/packagemanager.admin</privilege>
+        <privilege>http://tizen.org/privilege/packagemanager.info</privilege>
+    </privileges>
+</manifest>

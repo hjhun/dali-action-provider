@@ -1,0 +1,83 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Broadcast_GetReservations",
+  "category": "Tizen.Action.Broadcast",
+  "description": "Return scheduled Broadcast viewing and recording reservations, excluding active recordings.",
+  "keyword": ["broadcast", "get", "reservations", "program", "schedule"],
+  "type": "plugin",
+  "inputSchema": {"type": "object", "properties": {}},
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "description": "Direct result of the reservation query.",
+    "required": ["return", "result"],
+    "properties": {
+      "return": {
+        "type": "object",
+        "description": "Action execution status.",
+        "required": ["Success", "Reason"],
+        "properties": {
+          "Success": {"type": "boolean", "description": "Whether the action completed successfully."},
+          "Reason": {"type": "string", "description": "Reason for the result or failure."}
+        }
+      },
+      "result": {
+        "type": "array",
+        "description": "Reservation entities, including available snapshots when current EPG/channel data is gone.",
+        "items": {
+          "type": "object",
+          "description": "Broadcast reservation entity.",
+          "required": ["Id", "Channel", "StartTime", "Kind"],
+          "properties": {
+            "Id": {"type": "string", "description": "Reservation identifier."},
+            "Channel": {
+              "type": "object",
+              "description": "Channel of the reservation; only Id is present if the channel is absent from the channel list.",
+              "properties": {
+                "Id": {"type": "string", "description": "Channel identifier."},
+                "Major": {"type": "integer", "description": "Major channel number."},
+                "Minor": {"type": "integer", "description": "Minor channel number."},
+                "Name": {"type": "string", "description": "Channel display name."},
+                "ServiceId": {"type": "string", "description": "Broadcast service identifier."},
+                "ServiceProvider": {"type": "string", "description": "Broadcast service provider."},
+                "ChannelSourceId": {"type": "integer", "description": "Channel source identifier."}
+              }
+            },
+            "Program": {
+              "type": "object",
+              "description": "Program snapshot when available; omitted for reservations made by time.",
+              "properties": {
+                "Id": {"type": "string", "description": "Program identifier prog:<ServiceId>:<start>, as returned by Broadcast_GetPrograms."},
+                "Title": {"type": "string", "description": "Program title."},
+                "StartTime": {"type": "string", "description": "Program start as an RFC 3339 datetime in UTC (Z)."},
+                "EndTime": {"type": "string", "description": "Program end as an RFC 3339 datetime in UTC (Z)."},
+                "IsLive": {"type": "boolean", "description": "Whether the program is live."},
+                "Channel": {
+                  "type": "object",
+                  "description": "Channel associated with the program.",
+                  "properties": {
+                    "Id": {"type": "string", "description": "Channel identifier."},
+                    "Major": {"type": "integer", "description": "Major channel number."},
+                    "Minor": {"type": "integer", "description": "Minor channel number."},
+                    "Name": {"type": "string", "description": "Channel display name."},
+                    "ServiceId": {"type": "string", "description": "Broadcast service identifier."},
+                    "ServiceProvider": {"type": "string", "description": "Broadcast service provider."},
+                    "ChannelSourceId": {"type": "integer", "description": "Channel source identifier."}
+                  }
+                },
+                "Genre": {"type": "string", "description": "Program genre."},
+                "AgeRating": {"type": "string", "description": "Program age rating."},
+                "Description": {"type": "string", "description": "Program description."}
+              }
+            },
+            "StartTime": {"type": "string", "description": "Reservation start as an RFC 3339 datetime in UTC (Z)."},
+            "EndTime": {"type": "string", "description": "Reservation end as an RFC 3339 datetime in UTC (Z), when available."},
+            "Kind": {"type": "string", "description": "Reservation kind.", "enum": ["viewing", "recording"]},
+            "Repeat": {"type": "string", "description": "Reservation repeat mode, when available.", "enum": ["once", "daily", "weekly"]}
+          }
+        }
+      }
+    }
+  },
+  "details": {"pluginPath": "libchannel-provider-action.so"},
+  "version": "v2"
+}

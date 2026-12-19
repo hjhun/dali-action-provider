@@ -1,0 +1,94 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.App_Launch",
+  "type": "plugin",
+  "category": "Tizen.Action.App",
+  "description": "Launch or resume an app by display name or id and confirm it is on screen. Use Content_Play to play a specific channel, show, or YouTube target.",
+  "keyword": [
+    "launch",
+    "open",
+    "start",
+    "resume",
+    "launch app",
+    "open app",
+    "start app",
+    "run app",
+    "open application",
+    "launch application"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "app"
+    ],
+    "properties": {
+      "app": {
+        "type": "string",
+        "description": "Display-name keyword such as 'netflix', or an exact application id"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/appmanager.launch"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: launch result; pid belongs to the app that runs, which is runs_as_id when that is set",
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "description": "Application id that was launched, resolved from the name when one was given; feed it to App_Terminate or App_Get"
+          },
+          "runs_as_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the app that actually runs when it differs from app_id, as with a store shell that hands off to a native app; null when the app runs as itself"
+          },
+          "action": {
+            "type": "string",
+            "description": "How the app reached the foreground",
+            "enum": [
+              "already_on_screen",
+              "resumed",
+              "launched"
+            ]
+          },
+          "pid": {
+            "type": "integer",
+            "description": "Process id of the app on screen"
+          }
+        },
+        "required": [
+          "app_id",
+          "runs_as_id",
+          "action",
+          "pid"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: stable error code and optional details. foreground_unverified means the app is running but an overlay or a failed focus query prevented confirmation."
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-app.so"
+  }
+}

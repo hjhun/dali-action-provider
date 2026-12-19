@@ -1,0 +1,91 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Art_Search",
+  "type": "plugin",
+  "category": "Tizen.Action.Art",
+  "description": "Search Art Mode artworks by title, artist, or tag; pass a returned Artwork to Tv_Tizen.Action.Art_Show to display it",
+  "keyword": [
+    "art",
+    "artwork",
+    "search",
+    "find artwork",
+    "art mode",
+    "painting",
+    "artist"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "One artwork title, artist name, or tag; only the first item is searched, so call again for another term"
+      },
+      "limit": {
+        "type": "integer",
+        "description": "Maximum number of artworks to return",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 10
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/internet"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed"
+      },
+      "data": {
+        "type": "object",
+        "description": "Matching artworks on success",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of rows in artworks, after limit"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of artwork matches before limit"
+          },
+          "artworks": {
+            "type": "array",
+            "description": "Matching artworks, title and tag matches first, then matched artists' works",
+            "items": {
+              "type": "&Tizen.Entity.Artwork"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "artworks"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code and details"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-art.so"
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Content_Play",
+  "type": "plugin",
+  "category": "Tizen.Action.Content",
+  "description": "Play watchable TV content, streaming VOD, movies, shows, or YouTube videos using an opaque target from Content_Find, or tune a live channel directly via channel:<number> or channel:<name> (such as channel:505 or channel:KBS2); not for local video file paths (use Media_PlayVideo), pausing or seeking active playback transport (use Video_Control), or opening an app without specific content (use App_Launch)",
+  "keyword": [
+    "play content",
+    "play video",
+    "play youtube",
+    "play movie",
+    "play vod",
+    "play show",
+    "play channel",
+    "tune channel",
+    "change channel",
+    "watch channel",
+    "watch now",
+    "open content",
+    "switch channel",
+    "stream video"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "target"
+    ],
+    "properties": {
+      "target": {
+        "type": "string",
+        "description": "A target from a Content_Find result. A live channel also works directly, by number as 'channel:505' or by the name it goes by as 'channel:KBS2' -- the name is matched against this TV's own lineup, so it does not have to be looked up first and a number must never be guessed"
+      }
+    }
+  },
+  "requiredPrivileges": [
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/appmanager.launch",
+    "http://tizen.org/privilege/internal/default/platform"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error"
+        ],
+        "description": "Outcome of the call"
+      },
+      "message": {
+        "type": "string",
+        "description": "What to do next or why it failed; absent on a plain success"
+      },
+      "data": {
+        "type": "object",
+        "description": "Result on success: tuned live channel or launched content app",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Target that was played"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "live",
+              "vod"
+            ],
+            "description": "'live' when tuned on the TV channel lineup, or 'vod' when launched in a content app (including YouTube)"
+          },
+          "playing": {
+            "type": "boolean",
+            "description": "True once the tuner accepted the channel or the provider app confirmed launch"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Resolved channel number as 'major' or 'major-minor' when kind is live"
+          },
+          "service_name": {
+            "type": "string",
+            "description": "Live channel service name when kind is live"
+          },
+          "app_id": {
+            "type": "string",
+            "description": "Application id handling playback"
+          }
+        },
+        "required": [
+          "target",
+          "kind",
+          "playing",
+          "app_id"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "description": "On failure: code (stable error code) and details when there are any"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-content.so"
+  }
+}

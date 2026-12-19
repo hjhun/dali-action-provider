@@ -1,0 +1,31 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Control_PowerOff",
+  "type": "plugin",
+  "category": "Tizen.Action.Control",
+  "description": "Turn off the TV",
+  "keyword": [
+    "power off",
+    "turn off tv",
+    "shut down",
+    "shutdown",
+    "standby",
+    "tv off"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-control.so"
+  }
+}

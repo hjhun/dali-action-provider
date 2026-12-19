@@ -1,0 +1,29 @@
+{
+  "name": "Tv_Tizen.Action.Plugin.Control_PowerOn",
+  "type": "plugin",
+  "category": "Tizen.Action.Control",
+  "description": "Turn on the TV",
+  "keyword": [
+    "power on",
+    "turn on tv",
+    "wake up",
+    "tv on"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "requiredPrivileges": [],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message on failure, empty on success"
+      }
+    }
+  },
+  "details": {
+    "pluginPath": "libplugin-action-tv-control.so"
+  }
+}
