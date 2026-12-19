@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="9.0" package="@CATALOG_PKGID@" version="@CATALOG_VERSION@" type="rpk" res-type="org.tizen.action.default-catalog" res-version="@CATALOG_RES_VERSION@">
+    <metadata key="http://tizen.org/metadata/action/sequence" value="action.seq"/>
+    <label>Tizen Action Default Actions (#366301 Catalog)</label>
+@ENTITY_METADATA@@CATEGORY_METADATA@@ACTION_METADATA@</manifest>
