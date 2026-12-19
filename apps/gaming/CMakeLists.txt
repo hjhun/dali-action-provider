@@ -30,3 +30,11 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(dali-gaming-service PRIVATE gaming-domain service-common plugin-common action-common gaming-gen-tidl PkgConfig::DLOG)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(gaming-domain-tests tests/gaming_model_test.cc)
+  target_link_libraries(gaming-domain-tests PRIVATE gaming-domain GTest::gtest_main)
+  target_compile_options(gaming-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME gaming-domain-tests COMMAND gaming-domain-tests)
+endif()
+
