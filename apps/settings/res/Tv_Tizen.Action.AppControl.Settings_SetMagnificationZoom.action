@@ -48,6 +48,6 @@
     }
   },
   "details": {
-    "appid": "org.tizen.dali.settings"
+    "appid": "org.tizen.settings"
   }
 }

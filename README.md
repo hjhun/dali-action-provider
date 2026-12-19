@@ -42,31 +42,31 @@ TIDL Stub은 UI·Service 모두 `tizen-core` 전용 워커 스레드에서 실�
 | Wave | 패키지 ID | 포맷 | 구성 | TIDL (FG/BG) | Plugin | AppCtrl | `Common_View` |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | W0 | `org.tizen.action-framework.default-actions.w0` | RPK | 카탈로그 | — | — | — | — |
-| W2 | `org.tizen.dali.settings` | TPK | UI + SVC | 2 / 6 | 13 | 1 | 3 |
-| W2 | `org.tizen.dali.calendar` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
-| W2 | `org.tizen.dali.reminder` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
-| W2 | `org.tizen.dali.photo` | TPK | UI + SVC | 8 / 4 | 2 | 0 | 3 |
-| W2 | `org.tizen.dali.health` | TPK | UI + SVC | 2 / 1 | 0 | 0 | 3 |
-| W3 | `org.tizen.dali.music` | TPK | UI + SVC | 4 / 22 | 0 | 0 | 3 |
-| W3 | `org.tizen.dali.video` | TPK | UI + SVC | 7 / 8 | 4 | 0 | 3 |
-| W3 | `org.tizen.dali.broadcast` | TPK | UI + SVC | 13 / 18 | 17 | 0 | 3 |
-| W3 | `org.tizen.dali.art` | TPK | UI + SVC | 3 / 3 | 1 | 0 | 3 |
-| W3 | `org.tizen.dali.camera` | TPK | UI + SVC | 2 / 1 | 0 | 0 | 3 |
-| W4 | `org.tizen.dali.iot` | TPK | UI + SVC | 5 / 10 | 0 | 0 | 3 |
-| W4 | `org.tizen.dali.gaming` | TPK | UI + SVC | 3 / 11 | 0 | 0 | 3 |
-| W4 | `org.tizen.dali.multiview` | TPK | UI + SVC | 11 / 3 | 0 | 0 | 3 |
-| W4 | `org.tizen.dali.browser` | TPK | UI + SVC | 12 / 1 | 0 | 0 | 3 |
-| W4 | `org.tizen.dali.screenshare` | TPK | UI | 3 / 0 | 0 | 0 | 3 |
-| W5 | `org.tizen.dali.system` | TPK | UI + SVC | 5 / 1 | 12 | 0 | 3 |
-| W5 | `org.tizen.dali.appaccount` | TPK | UI + SVC | 1 / 3 | 0 | 0 | 3 |
-| W5 | `org.tizen.dali.profile` | TPK | UI + SVC | 1 / 3 | 0 | 0 | 3 |
-| W5 | `org.tizen.dali.context` | TPK | SVC | 0 / 4 | 4 | 0 | 0 |
-| W5 | `org.tizen.dali.home` | TPK | UI | 2 / 0 | 0 | 0 | 3 |
-| W5 | `org.tizen.dali.presentation` | TPK | UI | 1 / 0 | 0 | 0 | 3 |
-| W5 | `org.tizen.dali.securitycenter` | TPK | UI | 0 / 0 | 0 | 6 | 3 |
-| W5 | `org.tizen.dali.plugin.app` | RPK | Plugin | — | 11 | 0 | 0 |
-| W5 | `org.tizen.dali.plugin.control` | RPK | Plugin | — | 2 | 0 | 0 |
-| W5 | `org.tizen.dali.plugin.screen` | RPK | Plugin | — | 1 | 0 | 0 |
+| W2 | `org.tizen.settings` | TPK | UI + SVC | 2 / 6 | 13 | 1 | 3 |
+| W2 | `org.tizen.calendar` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
+| W2 | `org.tizen.reminder` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
+| W2 | `org.tizen.photo` | TPK | UI + SVC | 8 / 4 | 2 | 0 | 3 |
+| W2 | `org.tizen.health` | TPK | UI + SVC | 2 / 1 | 0 | 0 | 3 |
+| W3 | `org.tizen.music` | TPK | UI + SVC | 4 / 22 | 0 | 0 | 3 |
+| W3 | `org.tizen.video` | TPK | UI + SVC | 7 / 8 | 4 | 0 | 3 |
+| W3 | `org.tizen.broadcast` | TPK | UI + SVC | 13 / 18 | 17 | 0 | 3 |
+| W3 | `org.tizen.art` | TPK | UI + SVC | 3 / 3 | 1 | 0 | 3 |
+| W3 | `org.tizen.camera` | TPK | UI + SVC | 2 / 1 | 0 | 0 | 3 |
+| W4 | `org.tizen.iot` | TPK | UI + SVC | 5 / 10 | 0 | 0 | 3 |
+| W4 | `org.tizen.gaming` | TPK | UI + SVC | 3 / 11 | 0 | 0 | 3 |
+| W4 | `org.tizen.multiview` | TPK | UI + SVC | 11 / 3 | 0 | 0 | 3 |
+| W4 | `org.tizen.browser` | TPK | UI + SVC | 12 / 1 | 0 | 0 | 3 |
+| W4 | `org.tizen.screenshare` | TPK | UI | 3 / 0 | 0 | 0 | 3 |
+| W5 | `org.tizen.system` | TPK | UI + SVC | 5 / 1 | 12 | 0 | 3 |
+| W5 | `org.tizen.appaccount` | TPK | UI + SVC | 1 / 3 | 0 | 0 | 3 |
+| W5 | `org.tizen.profile` | TPK | UI + SVC | 1 / 3 | 0 | 0 | 3 |
+| W5 | `org.tizen.context` | TPK | SVC | 0 / 4 | 4 | 0 | 0 |
+| W5 | `org.tizen.home` | TPK | UI | 2 / 0 | 0 | 0 | 3 |
+| W5 | `org.tizen.presentation` | TPK | UI | 1 / 0 | 0 | 0 | 3 |
+| W5 | `org.tizen.securitycenter` | TPK | UI | 0 / 0 | 0 | 6 | 3 |
+| W5 | `org.tizen.plugin.app` | RPK | Plugin | — | 11 | 0 | 0 |
+| W5 | `org.tizen.plugin.control` | RPK | Plugin | — | 2 | 0 | 0 |
+| W5 | `org.tizen.plugin.screen` | RPK | Plugin | — | 1 | 0 | 0 |
 
 패키지별 전체 액션 목록은 [전체 앱·플러그인 카탈로그](docs/apps-catalog.md)를 참고하세요.
 

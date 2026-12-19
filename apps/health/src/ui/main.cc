@@ -27,7 +27,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.health";
+constexpr const char* kPkgId = "org.tizen.health";
 constexpr const char* kLogTag = "DALI_HEALTH_UI";
 
 using Dali::Ui::BarSeries;

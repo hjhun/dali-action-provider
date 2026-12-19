@@ -26,7 +26,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.settings";
+constexpr const char* kPkgId = "org.tizen.settings";
 constexpr const char* kLogTag = "DALI_SETTINGS_UI";
 
 using Dali::Ui::CornerRadiusPolicy;
@@ -148,7 +148,7 @@ class SettingsViewFactory final : public ViewStub::ServiceBase::Factory {
 };
 
 // FG-only TIDL handler inside <ui-application>. BG actions are routed to
-// <service-application> (org.tizen.dali.settings.service) via manifest
+// <service-application> (org.tizen.settings.service) via manifest
 // metadata.
 class SettingsFgActionService final : public SettingsStub::ServiceBase {
  public:
@@ -167,13 +167,13 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
           std::unique_ptr<rpc_port::implsettings::TizenEntityBluetoothDevice>>&
       /*result*/) override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ScanBluetoothDevices(
       std::unique_ptr<SettingsStub::ScanBluetoothDevicesEvent> /*event*/)
       override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ConnectBluetoothDevice(
       std::unique_ptr<
@@ -182,13 +182,13 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
       std::unique_ptr<SettingsStub::ConnectBluetoothDeviceEvent> /*event*/)
       override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ConnectLastBluetoothSpeakers(
       std::unique_ptr<
           SettingsStub::ConnectLastBluetoothSpeakersEvent> /*event*/) override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus DisconnectBluetoothDevice(
       std::optional<std::unique_ptr<
@@ -196,7 +196,7 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
       std::unique_ptr<SettingsStub::DisconnectBluetoothDeviceEvent> /*event*/)
       override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus UnpairBluetoothDevice(
       std::unique_ptr<
@@ -204,7 +204,7 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
       std::unique_ptr<SettingsStub::UnpairBluetoothDeviceEvent> /*event*/)
       override {
     return {false,
-            "Background action handled by org.tizen.dali.settings.service"};
+            "Background action handled by org.tizen.settings.service"};
   }
 
   rpc_port::implsettings::TizenEntityStatus OpenBluetoothSpeakerList()
@@ -366,7 +366,7 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
       return false;
     }
 
-    dlog_print(DLOG_INFO, kLogTag, "org.tizen.dali.settings UI ready");
+    dlog_print(DLOG_INFO, kLogTag, "org.tizen.settings UI ready");
     return true;
   }
 

@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.browser";
+constexpr const char* kPkgId = "org.tizen.browser";
 constexpr const char* kLogTag = "DALI_BROWSER_SVC";
 
 class BrowserServiceApp final : public service_common::ServiceAppBase {

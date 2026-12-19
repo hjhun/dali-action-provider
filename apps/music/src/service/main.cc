@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.music";
+constexpr const char* kPkgId = "org.tizen.music";
 constexpr const char* kLogTag = "DALI_MUSIC_SVC";
 
 class MusicServiceApp final : public service_common::ServiceAppBase {

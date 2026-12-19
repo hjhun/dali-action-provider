@@ -24,7 +24,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.screenshare";
+constexpr const char* kPkgId = "org.tizen.screenshare";
 constexpr const char* kLogTag = "DALI_SCREENSHARE_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

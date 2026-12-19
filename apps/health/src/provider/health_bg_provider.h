@@ -58,11 +58,11 @@ class HealthBgActionService final
 
   rpc_port::implhealth::TizenEntityStatus StartWorkout(
       rpc_port::implhealth::TizenEntityWorkout /*workout*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.health"};
+    return {false, "Foreground action handled by org.tizen.health"};
   }
 
   rpc_port::implhealth::TizenEntityStatus StopWorkout() override {
-    return {false, "Foreground action handled by org.tizen.dali.health"};
+    return {false, "Foreground action handled by org.tizen.health"};
   }
 
  private:

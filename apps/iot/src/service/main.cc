@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.iot";
+constexpr const char* kPkgId = "org.tizen.iot";
 constexpr const char* kLogTag = "DALI_IOT_SVC";
 
 class IotServiceApp final : public service_common::ServiceAppBase {

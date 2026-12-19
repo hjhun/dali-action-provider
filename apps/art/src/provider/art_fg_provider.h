@@ -89,17 +89,17 @@ class ArtFgActionService final
 
   rpc_port::implart::TizenEntityStatus GetFavorites(
       std::vector<rpc_port::implart::TizenEntityArtwork>& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.art.service"};
+    return {false, "Handled by org.tizen.art.service"};
   }
 
   rpc_port::implart::TizenEntityStatus AddToFavorites(
       rpc_port::implart::TizenEntityArtwork /*artwork*/) override {
-    return {false, "Handled by org.tizen.dali.art.service"};
+    return {false, "Handled by org.tizen.art.service"};
   }
 
   rpc_port::implart::TizenEntityStatus RemoveFromFavorites(
       rpc_port::implart::TizenEntityArtwork /*artwork*/) override {
-    return {false, "Handled by org.tizen.dali.art.service"};
+    return {false, "Handled by org.tizen.art.service"};
   }
 
  private:

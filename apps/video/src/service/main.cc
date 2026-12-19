@@ -9,7 +9,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.video";
+constexpr const char* kPkgId = "org.tizen.video";
 constexpr const char* kLogTag = "DALI_VIDEO_SVC";
 
 class VideoServiceApp final : public service_common::ServiceAppBase {

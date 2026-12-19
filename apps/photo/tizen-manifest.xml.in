@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.photo" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.photo" version="0.1.0">
     <profile name="common"/>
     <label>Photo</label>
 
-    <ui-application appid="org.tizen.dali.photo" exec="dali-photo-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.tizen.photo" exec="dali-photo-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>Photo</label>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices.action"/>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Photo_OpenPhoneStorage.action"/>
@@ -20,7 +20,7 @@
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Photo_OpenInGenerativePhoto"/>
     </ui-application>
 
-    <service-application appid="org.tizen.dali.photo.service" exec="dali-photo-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+    <service-application appid="org.tizen.photo.service" exec="dali-photo-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
         <label>Photo Background Service</label>
         <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Photo_AddPhoto"/>

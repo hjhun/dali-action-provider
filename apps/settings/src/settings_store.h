@@ -37,7 +37,7 @@ struct OpResult {
   std::string reason;
 };
 
-// Shared SQLite WAL domain store backing org.tizen.dali.settings UI app,
+// Shared SQLite WAL domain store backing org.tizen.settings UI app,
 // Service app, and bundled plugin .so libraries.
 class SettingsDomainStore {
  public:

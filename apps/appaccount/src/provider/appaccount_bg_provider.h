@@ -108,7 +108,7 @@ class AppaccountBgActionService final : public rpc_port::implappaccount::stub::
 
   rpc_port::implappaccount::TizenEntityStatus SwitchProfile(
       rpc_port::implappaccount::TizenEntityAppProfile /*appProfile*/) override {
-    return {false, "Handled by org.tizen.dali.appaccount"};
+    return {false, "Handled by org.tizen.appaccount"};
   }
 
   rpc_port::implappaccount::TizenEntityStatus GetSubscriptionPlans(

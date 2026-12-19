@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.gaming";
+constexpr const char* kPkgId = "org.tizen.gaming";
 constexpr const char* kLogTag = "DALI_GAMING_SVC";
 
 class GamingServiceApp final : public service_common::ServiceAppBase {

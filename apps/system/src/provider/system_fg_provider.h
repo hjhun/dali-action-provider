@@ -26,7 +26,7 @@ class SystemFgActionService final
 
   rpc_port::implsystem::TizenEntityStatus GetVolume(
       rpc_port::implsystem::TizenEntityVolume& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.system.service"};
+    return {false, "Handled by org.tizen.system.service"};
   }
 
   rpc_port::implsystem::TizenEntityStatus LowerVolume(

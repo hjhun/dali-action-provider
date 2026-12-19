@@ -25,7 +25,7 @@ class CameraFgActionService final
 
   rpc_port::implcamera::TizenEntityStatus GetStatus(
       rpc_port::implcamera::TizenEntityCameraStatus& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.camera.service"};
+    return {false, "Handled by org.tizen.camera.service"};
   }
 
   rpc_port::implcamera::TizenEntityStatus TakePhoto() override {

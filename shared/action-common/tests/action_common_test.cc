@@ -272,7 +272,7 @@ TEST(TraceLogTest, FormatsSanitizesAndCapturesEvents) {
     std::string line;
   };
   std::vector<Captured> captured;
-  SetTraceAppId("org.tizen.dali.testapp");
+  SetTraceAppId("org.tizen.testapp");
   SetTraceSink(
       [&](TraceLevel level, const std::string& tag, const std::string& line) {
         captured.push_back({level, tag, line});
@@ -281,9 +281,9 @@ TEST(TraceLogTest, FormatsSanitizesAndCapturesEvents) {
   EXPECT_EQ(SanitizeTraceValue("hello world\nnext"), "hello_world_next");
   EXPECT_EQ(SanitizeTraceValue(""), "-");
   EXPECT_EQ(
-      FormatTraceLine("ui_click", "org.tizen.dali.settings", "Scan Now", "ok",
+      FormatTraceLine("ui_click", "org.tizen.settings", "Scan Now", "ok",
                       "k=v 1"),
-      "evt=ui_click app=org.tizen.dali.settings target=Scan_Now status=ok "
+      "evt=ui_click app=org.tizen.settings target=Scan_Now status=ok "
       "detail=k=v_1");
 
   TraceUiClick("Scan");

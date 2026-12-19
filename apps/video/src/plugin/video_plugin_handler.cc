@@ -119,7 +119,7 @@ plugin_common::PluginResponse HandleVideoPluginAction(
       data["channel"] = target.substr(8);
       data["service_name"] = "KBS1";
     }
-    data["app_id"] = "org.tizen.dali.video";
+    data["app_id"] = "org.tizen.video";
     root["status"] = "success";
     root["data"] = std::move(data);
     model.RecordAction("Plugin.Content_Play", target);

@@ -24,7 +24,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.broadcast";
+constexpr const char* kPkgId = "org.tizen.broadcast";
 constexpr const char* kLogTag = "DALI_BROADCAST_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

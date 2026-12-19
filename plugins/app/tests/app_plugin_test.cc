@@ -25,7 +25,7 @@ TEST(PluginAppTest, SafeReadQueryStoreAndProtectedTerminate) {
   EXPECT_EQ(running.payload["status"].asString(), "success");
 
   Json::Value get_args(Json::objectValue);
-  get_args["app"] = "org.tizen.dali.settings";
+  get_args["app"] = "org.tizen.settings";
   EXPECT_EQ(call("Tv_Tizen.Action.Plugin.App_Get", get_args)
                 .payload["status"]
                 .asString(),

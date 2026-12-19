@@ -27,18 +27,18 @@ class ArtBgActionService final
   rpc_port::implart::TizenEntityStatus GetCurrent(
       std::optional<rpc_port::implart::TizenEntityArtwork>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.art"};
+    return {false, "Handled by org.tizen.art"};
   }
 
   rpc_port::implart::TizenEntityStatus Show(
       std::optional<rpc_port::implart::TizenEntityArtwork> /*artwork*/)
       override {
-    return {false, "Handled by org.tizen.dali.art"};
+    return {false, "Handled by org.tizen.art"};
   }
 
   rpc_port::implart::TizenEntityStatus ShowCustom(
       std::string /*filePath*/) override {
-    return {false, "Handled by org.tizen.dali.art"};
+    return {false, "Handled by org.tizen.art"};
   }
 
   rpc_port::implart::TizenEntityStatus GetFavorites(

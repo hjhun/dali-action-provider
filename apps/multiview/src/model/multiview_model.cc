@@ -26,12 +26,12 @@ CREATE TABLE IF NOT EXISTS mv_log (
 )";
 
 const std::array<AppInfo, 6> kCatalog = {{
-    {"org.tizen.dali.broadcast", "Live TV"},
-    {"org.tizen.dali.video", "Samsung Video"},
-    {"org.tizen.dali.browser", "Internet Browser"},
-    {"org.tizen.dali.gaming", "Gaming Hub"},
-    {"org.tizen.dali.music", "Samsung Music"},
-    {"org.tizen.dali.iot", "SmartThings"},
+    {"org.tizen.broadcast", "Live TV"},
+    {"org.tizen.video", "Samsung Video"},
+    {"org.tizen.browser", "Internet Browser"},
+    {"org.tizen.gaming", "Gaming Hub"},
+    {"org.tizen.music", "Samsung Music"},
+    {"org.tizen.iot", "SmartThings"},
 }};
 
 const std::array<const char*, 4> kValidSlots = {"slot1", "slot2", "slot3",
@@ -132,8 +132,8 @@ bool MultiviewModel::EnsureSeeded() {
   init.pip_corner = "bottom_right";
   init.fullscreen_slot.clear();
   init.screens = {
-      {"slot1", "org.tizen.dali.broadcast", "Live TV", "equal", "left", true},
-      {"slot2", "org.tizen.dali.browser", "Internet Browser", "equal", "right",
+      {"slot1", "org.tizen.broadcast", "Live TV", "equal", "left", true},
+      {"slot2", "org.tizen.browser", "Internet Browser", "equal", "right",
        false},
   };
   return store_.RunInTransaction([&](action_common::StateStore& s) {
@@ -145,8 +145,8 @@ bool MultiviewModel::EnsureSeeded() {
            s.Exec(
                "INSERT INTO mv_slots(slot_id, app_id, size_level, position, "
                "is_focused) VALUES "
-               "('slot1','org.tizen.dali.broadcast','equal','left',1),"
-               "('slot2','org.tizen.dali.browser','equal','right',0);") &&
+               "('slot1','org.tizen.broadcast','equal','left',1),"
+               "('slot2','org.tizen.browser','equal','right',0);") &&
            InsertLog(s, "Seed", "split2: Live TV + Internet Browser");
   });
 }
@@ -264,8 +264,8 @@ ActionStatus MultiviewModel::Launch(
   next.layout_type = "split2";
   next.pip_corner = "bottom_right";
   next.screens = {
-      {"slot1", "org.tizen.dali.broadcast", "Live TV", "equal", "left", true},
-      {"slot2", "org.tizen.dali.browser", "Internet Browser", "equal", "right",
+      {"slot1", "org.tizen.broadcast", "Live TV", "equal", "left", true},
+      {"slot2", "org.tizen.browser", "Internet Browser", "equal", "right",
        false},
   };
   if (!PersistLayout(next)) return {false, "failed to launch multiview"};
@@ -324,7 +324,7 @@ ActionStatus MultiviewModel::OpenPip(
   if (!IsKnownApp(app_id)) {
     return {false, "invalid: unsupported app '" + app_id + "'"};
   }
-  std::string main_app = "org.tizen.dali.broadcast";
+  std::string main_app = "org.tizen.broadcast";
   if (cur.active && !cur.screens.empty() && !cur.screens[0].app_id.empty() &&
       cur.screens[0].app_id != app_id) {
     main_app = cur.screens[0].app_id;

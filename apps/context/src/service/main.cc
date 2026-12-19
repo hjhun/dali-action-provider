@@ -9,7 +9,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.context";
+constexpr const char* kPkgId = "org.tizen.context";
 constexpr const char* kLogTag = "DALI_CONTEXT_SVC";
 
 class ContextServiceApp final : public service_common::ServiceAppBase {

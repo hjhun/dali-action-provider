@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.art" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.art" version="0.1.0">
     <profile name="common"/>
     <label>Art</label>
 
-    <ui-application appid="org.tizen.dali.art" exec="dali-art-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.tizen.art" exec="dali-art-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>Art</label>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Art_Search.action"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
@@ -14,7 +14,7 @@
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Art_ShowCustom"/>
     </ui-application>
 
-    <service-application appid="org.tizen.dali.art.service" exec="dali-art-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+    <service-application appid="org.tizen.art.service" exec="dali-art-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
         <label>Art Background Service</label>
         <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Art_GetFavorites"/>

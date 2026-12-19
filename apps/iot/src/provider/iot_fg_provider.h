@@ -79,51 +79,51 @@ class IotFgActionService final
   rpc_port::impliot::TizenEntityStatus ControlDevice(
       rpc_port::impliot::TizenEntityDevice,
       rpc_port::impliot::TizenEntityDeviceCommand) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetDeviceCapabilityStatuses(
       rpc_port::impliot::TizenEntityDevice,
       std::optional<std::vector<std::string>>, std::optional<std::string>,
       std::vector<rpc_port::impliot::TizenEntityDeviceCapabilityStatus>&)
       override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetDevices(
       rpc_port::impliot::TizenEntityDeviceQuery,
       std::vector<rpc_port::impliot::TizenEntityDevice>&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetLocations(
       std::vector<rpc_port::impliot::TizenEntityIoTLocation>&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetRooms(
       rpc_port::impliot::TizenEntityIoTLocation,
       std::vector<rpc_port::impliot::TizenEntityIoTRoom>&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetScenes(
       rpc_port::impliot::TizenEntityIoTLocation,
       std::vector<rpc_port::impliot::TizenEntityIoTScene>&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetSupportedCommands(
       rpc_port::impliot::TizenEntityDevice,
       std::vector<rpc_port::impliot::TizenEntitySupportedDeviceCommand>&)
       override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus RunScene(
       rpc_port::impliot::TizenEntityIoTScene) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetSelfLocation(
       rpc_port::impliot::TizenEntityIoTSelfLocation&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
   rpc_port::impliot::TizenEntityStatus GetSelfDevices(
       std::vector<rpc_port::impliot::TizenEntityDevice>&) override {
-    return {false, "Handled by org.tizen.dali.iot.service"};
+    return {false, "Handled by org.tizen.iot.service"};
   }
 
   rpc_port::impliot::TizenEntityStatus ShowCamera(

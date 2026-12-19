@@ -62,7 +62,7 @@ class ProfileBgActionService final
   rpc_port::implprofile::TizenEntityStatus GoToScreen(
       rpc_port::implprofile::TizenEntityProfileScreen /*profileScreen*/)
       override {
-    return {false, "Handled by org.tizen.dali.profile"};
+    return {false, "Handled by org.tizen.profile"};
   }
 
   rpc_port::implprofile::TizenEntityStatus SwitchProfile(

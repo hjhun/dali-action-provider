@@ -101,90 +101,90 @@ class BroadcastFgActionService final
   void OnCreate() override {}
   void OnTerminate() override {}
 
-  // BG stubs (handled by org.tizen.dali.broadcast.service)
+  // BG stubs (handled by org.tizen.broadcast.service)
   rpc_port::implbroadcast::TizenEntityStatus AddChannelToFavoriteList(
       rpc_port::implbroadcast::TizenEntityChannel,
       rpc_port::implbroadcast::TizenEntityFavoriteList) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus AddReservation(
       rpc_port::implbroadcast::TizenEntityReservation,
       std::optional<rpc_port::implbroadcast::TizenEntityReservation>&)
       override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus CancelReservation(
       rpc_port::implbroadcast::TizenEntityReservation) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus CheckChannelInFavoriteList(
       rpc_port::implbroadcast::TizenEntityChannel,
       rpc_port::implbroadcast::TizenEntityFavoriteList,
       std::optional<rpc_port::implbroadcast::TizenEntityFavoriteList>&)
       override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus DeleteChannels(
       std::vector<rpc_port::implbroadcast::TizenEntityChannel>) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus DeletePvrRecording(
       rpc_port::implbroadcast::TizenEntityRecording) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetChannelsFromFavoriteList(
       rpc_port::implbroadcast::TizenEntityFavoriteList,
       std::vector<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetCurrentSourceInfo(
       std::optional<rpc_port::implbroadcast::TizenEntityBroadcastSource>&)
       override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetDeletedChannels(
       std::vector<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetFavoriteLists(
       std::vector<rpc_port::implbroadcast::TizenEntityFavoriteList>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetPvrRecordings(
       std::vector<rpc_port::implbroadcast::TizenEntityRecording>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetReservations(
       std::vector<rpc_port::implbroadcast::TizenEntityReservation>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetSourceInfo(
       std::vector<rpc_port::implbroadcast::TizenEntityBroadcastSource>&)
       override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus RemoveChannelFromFavoriteList(
       rpc_port::implbroadcast::TizenEntityChannel,
       rpc_port::implbroadcast::TizenEntityFavoriteList) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus RestoreAllDeletedChannels()
       override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus RestoreDeletedChannels(
       std::vector<rpc_port::implbroadcast::TizenEntityChannel>) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetPrograms(
       rpc_port::implbroadcast::TizenEntityProgramQuery,
       std::vector<rpc_port::implbroadcast::TizenEntityProgram>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
   rpc_port::implbroadcast::TizenEntityStatus SearchChannels(
       rpc_port::implbroadcast::TizenEntityChannelQuery,
       std::vector<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast.service"};
+    return {false, "Handled by org.tizen.broadcast.service"};
   }
 
   // FG Actions (13)

@@ -26,12 +26,12 @@ class AppaccountFgActionService final : public rpc_port::implappaccount::stub::
 
   rpc_port::implappaccount::TizenEntityStatus Get(
       rpc_port::implappaccount::TizenEntityAppAccount& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.appaccount.service"};
+    return {false, "Handled by org.tizen.appaccount.service"};
   }
   rpc_port::implappaccount::TizenEntityStatus GetProfiles(
       std::vector<rpc_port::implappaccount::TizenEntityAppProfile>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.appaccount.service"};
+    return {false, "Handled by org.tizen.appaccount.service"};
   }
   rpc_port::implappaccount::TizenEntityStatus SwitchProfile(
       rpc_port::implappaccount::TizenEntityAppProfile appProfile) override {
@@ -46,7 +46,7 @@ class AppaccountFgActionService final : public rpc_port::implappaccount::stub::
       std::vector<
           rpc_port::implappaccount::TizenEntitySubscriptionPlan>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.appaccount.service"};
+    return {false, "Handled by org.tizen.appaccount.service"};
   }
 
  private:

@@ -185,19 +185,19 @@ class IotBgActionService final
 
   rpc_port::impliot::TizenEntityStatus ShowCamera(
       rpc_port::impliot::TizenEntityDevice) override {
-    return {false, "Handled by org.tizen.dali.iot"};
+    return {false, "Handled by org.tizen.iot"};
   }
   rpc_port::impliot::TizenEntityStatus ShowMapView() override {
-    return {false, "Handled by org.tizen.dali.iot"};
+    return {false, "Handled by org.tizen.iot"};
   }
   rpc_port::impliot::TizenEntityStatus ShowDevices() override {
-    return {false, "Handled by org.tizen.dali.iot"};
+    return {false, "Handled by org.tizen.iot"};
   }
   rpc_port::impliot::TizenEntityStatus ShowFavorites() override {
-    return {false, "Handled by org.tizen.dali.iot"};
+    return {false, "Handled by org.tizen.iot"};
   }
   rpc_port::impliot::TizenEntityStatus ShowRoutines() override {
-    return {false, "Handled by org.tizen.dali.iot"};
+    return {false, "Handled by org.tizen.iot"};
   }
 
  private:

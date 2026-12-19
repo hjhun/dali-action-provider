@@ -216,7 +216,7 @@ class BrowserFgActionService final
       rpc_port::implbrowser::TizenEntityQuery /*query*/,
       std::vector<rpc_port::implbrowser::TizenEntityPageListItem>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.browser.service"};
+    return {false, "Handled by org.tizen.browser.service"};
   }
 
  private:

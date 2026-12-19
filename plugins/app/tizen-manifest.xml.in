@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.plugin.app" version="0.1.0" type="rpk" res-type="org.tizen.action.plugin.app" res-version="1.0.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.plugin.app" version="0.1.0" type="rpk" res-type="org.tizen.action.plugin.app" res-version="1.0.0">
     <label>App Plugin</label>
     <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_FindStoreApps.action"/>
     <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.App_Get.action"/>

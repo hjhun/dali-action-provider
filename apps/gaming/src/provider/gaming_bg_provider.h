@@ -35,7 +35,7 @@ class GamingBgActionService final
   }
 
   rpc_port::implgaming::TizenEntityStatus CloseGameBar() override {
-    return {false, "Handled by org.tizen.dali.gaming"};
+    return {false, "Handled by org.tizen.gaming"};
   }
 
   rpc_port::implgaming::TizenEntityStatus GetBookmarks(
@@ -136,11 +136,11 @@ class GamingBgActionService final
   rpc_port::implgaming::TizenEntityStatus Launch(
       rpc_port::implgaming::TizenEntityGame,
       std::optional<std::string>) override {
-    return {false, "Handled by org.tizen.dali.gaming"};
+    return {false, "Handled by org.tizen.gaming"};
   }
 
   rpc_port::implgaming::TizenEntityStatus OpenGameBar() override {
-    return {false, "Handled by org.tizen.dali.gaming"};
+    return {false, "Handled by org.tizen.gaming"};
   }
 
   rpc_port::implgaming::TizenEntityStatus SetGameBarGenre(

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.securitycenter" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.securitycenter" version="0.1.0">
     <profile name="common"/>
     <label>SecurityCenter</label>
 
-    <ui-application appid="org.tizen.dali.securitycenter" exec="dali-securitycenter-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.tizen.securitycenter" exec="dali-securitycenter-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>SecurityCenter</label>
         <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ChangeCameraPermission.action"/>
         <metadata key="http://tizen.org/metadata/action" value="App_SecurityCenter.Action.Security_ChangeMicrophonePermission.action"/>

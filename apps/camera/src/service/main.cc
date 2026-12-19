@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.camera";
+constexpr const char* kPkgId = "org.tizen.camera";
 constexpr const char* kLogTag = "DALI_CAMERA_SVC";
 
 class CameraServiceApp final : public service_common::ServiceAppBase {

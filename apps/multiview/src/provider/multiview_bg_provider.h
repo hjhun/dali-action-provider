@@ -30,10 +30,10 @@ class MultiviewBgActionService final
       rpc_port::implmultiview::TizenEntityMultiViewSlot,
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus Close() override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus GetModeInfo(
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&
@@ -61,50 +61,50 @@ class MultiviewBgActionService final
   rpc_port::implmultiview::TizenEntityStatus Launch(
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus LaunchSplit(
       std::string,
       std::vector<rpc_port::implmultiview::TizenEntityMultiViewSplitScreen>,
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus OpenPip(
       rpc_port::implmultiview::TizenEntityApp,
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus RemoveApp(
       rpc_port::implmultiview::TizenEntityMultiViewSlot,
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus SetFocus(
       rpc_port::implmultiview::TizenEntityMultiViewSlot) override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus SetFullscreen(
       rpc_port::implmultiview::TizenEntityMultiViewSlot) override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus SetPipPosition(
       rpc_port::implmultiview::TizenEntityPipPosition) override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus SetScreenSize(
       rpc_port::implmultiview::TizenEntityMultiViewSlot,
       rpc_port::implmultiview::TizenEntitySizeLevel,
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus SwapPip(
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview"};
+    return {false, "Handled by org.tizen.multiview"};
   }
   rpc_port::implmultiview::TizenEntityStatus GetSupportedApps(
       rpc_port::implmultiview::TizenEntityMultiViewSlot slot,

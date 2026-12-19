@@ -11,7 +11,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.settings";
+constexpr const char* kPkgId = "org.tizen.settings";
 constexpr const char* kLogTag = "DALI_SETTINGS_SVC";
 
 using SettingsStub = rpc_port::implsettings::stub::TizenActionSettings;
@@ -160,11 +160,11 @@ class SettingsBgActionService final : public SettingsStub::ServiceBase {
   }
 
   StatusMsg OpenBluetoothSpeakerList() override {
-    return {false, "Foreground action handled by org.tizen.dali.settings"};
+    return {false, "Foreground action handled by org.tizen.settings"};
   }
 
   StatusMsg OpenBluetoothDeviceList() override {
-    return {false, "Foreground action handled by org.tizen.dali.settings"};
+    return {false, "Foreground action handled by org.tizen.settings"};
   }
 
  private:
@@ -223,7 +223,7 @@ class SettingsServiceApp final : public service_common::ServiceAppBase {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to start plugin IPC bridge");
       return false;
     }
-    dlog_print(DLOG_INFO, kLogTag, "org.tizen.dali.settings.service ready");
+    dlog_print(DLOG_INFO, kLogTag, "org.tizen.settings.service ready");
     return true;
   }
 

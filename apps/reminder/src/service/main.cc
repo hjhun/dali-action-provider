@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.reminder";
+constexpr const char* kPkgId = "org.tizen.reminder";
 constexpr const char* kLogTag = "DALI_REMINDER_SVC";
 
 class ReminderServiceApp final : public service_common::ServiceAppBase {

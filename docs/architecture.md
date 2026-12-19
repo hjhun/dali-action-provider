@@ -61,7 +61,7 @@ flowchart TB
   - 오류 사유는 다음 행동(`View_GetAnnotatedViews` 호출)을 안내합니다.
 - **Service 앱 (`<service-application>`, `<pkgid>.service`)**:
   - `allowedBackground: true` 액션(총 107개)을 창 기동 없이 백그라운드에서 전담 처리합니다.
-  - `org.tizen.dali.context`는 UI 앱이 없는 **순수 Service TPK**로 4개 BG TIDL 액션과 4개 플러그인 액션을 전담합니다.
+  - `org.tizen.context`는 UI 앱이 없는 **순수 Service TPK**로 4개 BG TIDL 액션과 4개 플러그인 액션을 전담합니다.
 - **메타데이터 분리**:
   - 각 TPK의 `tizen-manifest.xml.in`에서 `<ui-application>`과 `<service-application>`의 `http://tizen.org/metadata/action/provider` 선언을 엄격히 분리해 `action-tool` 라우팅 시 UI 불필요 기동을 방지합니다.
 
@@ -97,9 +97,9 @@ SMACK 정책이나 샌드박스를 우회하지 않고, 패키지 소유 `<servi
 
 ### 독립 RPK 플러그인 (3종)
 UI/Service 앱이 없는 `plugin-actions` 3개 카테고리(`App`, `Control`, `Screen`)는 1:1 카테고리 RPK로 패키징됩니다.
-- `org.tizen.dali.plugin.app` (`11`개): 앱 조회/스토어/실행/종료 — **시스템 데몬 및 서비스 보호 가드** 내장(`org.tizen.homescreen` 등 종료 거부)
-- `org.tizen.dali.plugin.control` (`2`개): `PowerOn`/`PowerOff` — **안전 시뮬레이션 상태만 변경**(실제 VM/기기 전원 종료·재부팅 금지)
-- `org.tizen.dali.plugin.screen` (`1`개): `Analyze` — 구조화된 화면 분석 결과(`content_type`, `description`, `error`) 반환
+- `org.tizen.plugin.app` (`11`개): 앱 조회/스토어/실행/종료 — **시스템 데몬 및 서비스 보호 가드** 내장(`org.tizen.homescreen` 등 종료 거부)
+- `org.tizen.plugin.control` (`2`개): `PowerOn`/`PowerOff` — **안전 시뮬레이션 상태만 변경**(실제 VM/기기 전원 종료·재부팅 금지)
+- `org.tizen.plugin.screen` (`1`개): `Analyze` — 구조화된 화면 분석 결과(`content_type`, `description`, `error`) 반환
 
 ---
 

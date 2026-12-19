@@ -23,16 +23,16 @@ class CalendarFgActionService final : public rpc_port::implcalendar::stub::Tizen
   void OnTerminate() override {}
 
   rpc_port::implcalendar::TizenEntityStatus AddEvent(rpc_port::implcalendar::TizenEntityCalendarEvent /*calendarEvent*/, std::optional<rpc_port::implcalendar::TizenEntityCalendarEvent>& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.calendar.service"};
+    return {false, "Handled by org.tizen.calendar.service"};
   }
   rpc_port::implcalendar::TizenEntityStatus DeleteEvent(rpc_port::implcalendar::TizenEntityCalendarEvent /*calendarEvent*/) override {
-    return {false, "Handled by org.tizen.dali.calendar.service"};
+    return {false, "Handled by org.tizen.calendar.service"};
   }
   rpc_port::implcalendar::TizenEntityStatus Search(rpc_port::implcalendar::TizenEntityCalendarQuery /*calendarQuery*/, std::vector<rpc_port::implcalendar::TizenEntityCalendarEvent>& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.calendar.service"};
+    return {false, "Handled by org.tizen.calendar.service"};
   }
   rpc_port::implcalendar::TizenEntityStatus UpdateEvent(rpc_port::implcalendar::TizenEntityCalendarEvent /*target*/, rpc_port::implcalendar::TizenEntityCalendarEvent /*changes*/, rpc_port::implcalendar::TizenEntityCalendarEvent& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.calendar.service"};
+    return {false, "Handled by org.tizen.calendar.service"};
   }
 
  private:

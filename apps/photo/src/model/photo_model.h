@@ -85,7 +85,7 @@ struct ActionLogEntry {
   std::string updated_at;
 };
 
-// Shared SQLite WAL domain store for org.tizen.dali.photo.
+// Shared SQLite WAL domain store for org.tizen.photo.
 class PhotoModel {
  public:
   explicit PhotoModel(action_common::StateStore& store);

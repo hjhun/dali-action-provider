@@ -25,7 +25,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.browser";
+constexpr const char* kPkgId = "org.tizen.browser";
 constexpr const char* kLogTag = "DALI_BROWSER_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

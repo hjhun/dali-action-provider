@@ -78,7 +78,7 @@ struct ReminderCounts {
   int all = 0;
 };
 
-// Shared SQLite WAL domain store for org.tizen.dali.reminder.
+// Shared SQLite WAL domain store for org.tizen.reminder.
 class ReminderModel {
  public:
   explicit ReminderModel(action_common::StateStore& store);

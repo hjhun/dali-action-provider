@@ -229,57 +229,57 @@ class BroadcastBgActionService final
   // FG stubs
   rpc_port::implbroadcast::TizenEntityStatus ControlPvr(
       rpc_port::implbroadcast::TizenEntityPvrCommand) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetCurrentChannel(
       std::optional<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus GetCurrentProgram(
       std::optional<rpc_port::implbroadcast::TizenEntityProgram>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus LowerChannel(
       std::optional<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus PlayPvrRecording(
       rpc_port::implbroadcast::TizenEntityRecording) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus RaiseChannel(
       std::optional<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus SetSource(
       rpc_port::implbroadcast::TizenEntityBroadcastSource) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus StartPvrRecording(
       rpc_port::implbroadcast::TizenEntityChannel,
       std::optional<rpc_port::implbroadcast::TizenEntityRecording>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus StartPvrTimeshift(
       rpc_port::implbroadcast::TizenEntityChannel) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus StopPvrRecording(
       rpc_port::implbroadcast::TizenEntityChannel) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus StopPvrTimeshift(
       rpc_port::implbroadcast::TizenEntityChannel) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus TuneChannel(
       rpc_port::implbroadcast::TizenEntityChannel,
       std::optional<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
   rpc_port::implbroadcast::TizenEntityStatus TunePreviousChannel(
       std::optional<rpc_port::implbroadcast::TizenEntityChannel>&) override {
-    return {false, "Handled by org.tizen.dali.broadcast"};
+    return {false, "Handled by org.tizen.broadcast"};
   }
 
  private:

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.system" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.system" version="0.1.0">
     <profile name="common"/>
     <label>System</label>
 
-    <ui-application appid="org.tizen.dali.system" exec="dali-system-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.tizen.system" exec="dali-system-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>System</label>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume.action"/>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.System_GetWifiSpeakerVolume.action"/>
@@ -27,7 +27,7 @@
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.System_UnmuteVolume"/>
     </ui-application>
 
-    <service-application appid="org.tizen.dali.system.service" exec="dali-system-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+    <service-application appid="org.tizen.system.service" exec="dali-system-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
         <label>System Background Service</label>
         <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.System_GetVolume"/>

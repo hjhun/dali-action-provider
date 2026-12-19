@@ -110,7 +110,7 @@ class VideoFgActionService final
 
   rpc_port::implvideo::TizenEntityStatus AddToWatchlist(
       std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus Control(
@@ -148,19 +148,19 @@ class VideoFgActionService final
   rpc_port::implvideo::TizenEntityStatus GetDetails(
       std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>,
       std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>&) override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus GetSeriesEpisodes(
       rpc_port::implvideo::TizenEntitySeries,
       std::vector<rpc_port::implvideo::TizenEntityEpisode>&) override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus GetWatchlist(
       std::vector<std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus Play(
@@ -181,14 +181,14 @@ class VideoFgActionService final
 
   rpc_port::implvideo::TizenEntityStatus RemoveFromWatchlist(
       std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus Search(
       rpc_port::implvideo::TizenEntityUtteranceQuery,
       std::vector<std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus SearchAndPlay(
@@ -206,13 +206,13 @@ class VideoFgActionService final
       rpc_port::implvideo::TizenEntityContentQuery,
       std::vector<std::unique_ptr<rpc_port::implvideo::TizenEntityContent>>&)
       override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus SearchSeries(
       rpc_port::implvideo::TizenEntityContentQuery,
       std::vector<rpc_port::implvideo::TizenEntitySeries>&) override {
-    return {false, "Handled by org.tizen.dali.video.service"};
+    return {false, "Handled by org.tizen.video.service"};
   }
 
   rpc_port::implvideo::TizenEntityStatus SetState(

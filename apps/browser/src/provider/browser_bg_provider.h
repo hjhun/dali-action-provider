@@ -27,52 +27,52 @@ class BrowserBgActionService final
 
   rpc_port::implbrowser::TizenEntityStatus ControlMedia(
       rpc_port::implbrowser::TizenEntityBrowserMediaCommand) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus ControlTab(
       rpc_port::implbrowser::TizenEntityTabCommand,
       std::optional<rpc_port::implbrowser::TizenEntityTab>&) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus Exit() override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus GetCurrentPage(
       std::optional<rpc_port::implbrowser::TizenEntityWebPageInfo>&) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus GetMedia(
       std::optional<rpc_port::implbrowser::TizenEntityBrowserMedia>&) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus GetTabs(
       std::vector<rpc_port::implbrowser::TizenEntityTab>&) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus GoToScreen(
       rpc_port::implbrowser::TizenEntityBrowserScreen) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus Navigate(
       rpc_port::implbrowser::TizenEntityNavigationCommand) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus OpenPage(
       rpc_port::implbrowser::TizenEntityWebPageInfo) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus Search(
       rpc_port::implbrowser::TizenEntityQuery) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus SetScreenOption(
       rpc_port::implbrowser::TizenEntityBrowserScreenOption) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
   rpc_port::implbrowser::TizenEntityStatus UpdatePageList(
       rpc_port::implbrowser::TizenEntityPageListCommand,
       std::optional<rpc_port::implbrowser::TizenEntityPageListItem>&) override {
-    return {false, "Handled by org.tizen.dali.browser"};
+    return {false, "Handled by org.tizen.browser"};
   }
 
   rpc_port::implbrowser::TizenEntityStatus SearchPageList(

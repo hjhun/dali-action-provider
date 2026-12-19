@@ -31,7 +31,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.calendar";
+constexpr const char* kPkgId = "org.tizen.calendar";
 constexpr const char* kLogTag = "DALI_CALENDAR_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

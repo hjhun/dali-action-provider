@@ -38,13 +38,13 @@ class VideoBgActionService final
       rpc_port::implvideo::TizenEntityPlaybackCommand,
       std::optional<std::unique_ptr<rpc_port::implvideo::TizenEntityContent>>)
       override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus GetCurrent(
       std::optional<std::unique_ptr<rpc_port::implvideo::TizenEntityContent>>&,
       std::optional<rpc_port::implvideo::TizenEntityPlaybackState>&) override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus GetDetails(
@@ -100,12 +100,12 @@ class VideoBgActionService final
 
   rpc_port::implvideo::TizenEntityStatus Play(
       std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus PlayFile(
       rpc_port::implvideo::TizenEntityFile) override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus RemoveFromWatchlist(
@@ -140,7 +140,7 @@ class VideoBgActionService final
       rpc_port::implvideo::TizenEntityUtteranceQuery,
       std::optional<std::unique_ptr<rpc_port::implvideo::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus SearchContent(
@@ -180,12 +180,12 @@ class VideoBgActionService final
 
   rpc_port::implvideo::TizenEntityStatus SetState(
       rpc_port::implvideo::TizenEntityPlaybackSetting) override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
   rpc_port::implvideo::TizenEntityStatus SetSubtitle(
       bool, std::optional<std::string>) override {
-    return {false, "Handled by org.tizen.dali.video"};
+    return {false, "Handled by org.tizen.video"};
   }
 
  private:

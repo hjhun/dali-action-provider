@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.profile";
+constexpr const char* kPkgId = "org.tizen.profile";
 constexpr const char* kLogTag = "DALI_PROFILE_SVC";
 
 class ProfileServiceApp final : public service_common::ServiceAppBase {

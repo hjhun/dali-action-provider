@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.multiview";
+constexpr const char* kPkgId = "org.tizen.multiview";
 constexpr const char* kLogTag = "DALI_MULTIVIEW_SVC";
 
 class MultiviewServiceApp final : public service_common::ServiceAppBase {

@@ -22,7 +22,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.camera";
+constexpr const char* kPkgId = "org.tizen.camera";
 constexpr const char* kLogTag = "DALI_CAMERA_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

@@ -54,7 +54,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "settings",
         2,
-        "org.tizen.dali.settings",
+        "org.tizen.settings",
         "Nav: Sound Output",
         (135, 300),
         ["ui_created", "ui_nav_selected", "state_write_ok"],
@@ -63,7 +63,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "calendar",
         2,
-        "org.tizen.dali.calendar",
+        "org.tizen.calendar",
         "Button: Full Month Agenda",
         (168, 90),
         ["ui_created", "ui_click"],
@@ -72,7 +72,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "reminder",
         2,
-        "org.tizen.dali.reminder",
+        "org.tizen.reminder",
         "Nav: Today (2)",
         (135, 148),
         ["ui_created", "ui_nav_selected"],
@@ -81,7 +81,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "photo",
         2,
-        "org.tizen.dali.photo",
+        "org.tizen.photo",
         "Tab: Albums",
         (141, 89),
         ["ui_created", "ui_click"],
@@ -90,7 +90,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "health",
         2,
-        "org.tizen.dali.health",
+        "org.tizen.health",
         "Button: Start Morning Yoga",
         (936, 567),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -99,7 +99,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "broadcast",
         3,
-        "org.tizen.dali.broadcast",
+        "org.tizen.broadcast",
         "Tab: Favorites",
         (185, 89),
         ["ui_created", "ui_click"],
@@ -109,7 +109,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "music",
         3,
-        "org.tizen.dali.music",
+        "org.tizen.music",
         "Tab: Playlists",
         (133, 91),
         ["ui_created", "ui_click"],
@@ -118,7 +118,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "video",
         3,
-        "org.tizen.dali.video",
+        "org.tizen.video",
         "Tab: Series",
         (137, 91),
         ["ui_created", "ui_click"],
@@ -127,7 +127,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "art",
         3,
-        "org.tizen.dali.art",
+        "org.tizen.art",
         "Tab: Favorites",
         (144, 89),
         ["ui_created", "ui_click"],
@@ -136,7 +136,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "camera",
         3,
-        "org.tizen.dali.camera",
+        "org.tizen.camera",
         "Button: 2x Zoom",
         (404, 333),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -145,7 +145,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "iot",
         4,
-        "org.tizen.dali.iot",
+        "org.tizen.iot",
         "Scene: Good Morning",
         (278, 108),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -154,7 +154,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "gaming",
         4,
-        "org.tizen.dali.gaming",
+        "org.tizen.gaming",
         "Genre: fps",
         (127, 200),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -162,7 +162,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "multiview",
         4,
-        "org.tizen.dali.multiview",
+        "org.tizen.multiview",
         "Layout: Split 2",
         (63, 98),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -170,7 +170,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "browser",
         4,
-        "org.tizen.dali.browser",
+        "org.tizen.browser",
         "Button: + Tab",
         (538, 98),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -178,7 +178,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "screenshare",
         4,
-        "org.tizen.dali.screenshare",
+        "org.tizen.screenshare",
         "Mode: Mirroring",
         (766, 150),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -187,7 +187,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "system",
         5,
-        "org.tizen.dali.system",
+        "org.tizen.system",
         "Master: Preset 50%",
         (266, 217),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -196,7 +196,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "appaccount",
         5,
-        "org.tizen.dali.appaccount",
+        "org.tizen.appaccount",
         "Profile: Switch (Kids)",
         (77, 505),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -204,7 +204,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "profile",
         5,
-        "org.tizen.dali.profile",
+        "org.tizen.profile",
         "Tab: Manage",
         (146, 90),
         ["ui_created", "ui_click", "state_write_ok"],
@@ -212,7 +212,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "home",
         5,
-        "org.tizen.dali.home",
+        "org.tizen.home",
         "Tab: Live",
         (137, 90),
         ["ui_created", "ui_tab_selected", "state_write_ok"],
@@ -220,13 +220,13 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "presentation",
         5,
-        "org.tizen.dali.presentation",
+        "org.tizen.presentation",
         "History: Show again",
         (934, 463),
         ["ui_created", "ui_click", "state_write_ok"],
         pre_action={
             "name": "Tv_Tizen.Action.Presentation_ShowNudge",
-            "appid": "org.tizen.dali.presentation",
+            "appid": "org.tizen.presentation",
             "arguments": {
                 "nudge": {
                     "Title": "Aurum Touch Check",
@@ -247,7 +247,7 @@ APP_SPECS: list[AppSpec] = [
     AppSpec(
         "securitycenter",
         5,
-        "org.tizen.dali.securitycenter",
+        "org.tizen.securitycenter",
         "Tab: EDP",
         (308, 91),
         ["ui_created", "ui_click", "state_write_ok"],

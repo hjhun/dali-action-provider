@@ -110,7 +110,7 @@ python3 scripts/package_tpk.py \
   --lib "$BUILD/apps/system/libbt-volume-plugin-action.so" \
   --lib "$BUILD/apps/system/libnetworkspeaker-plugin-actions.so" \
   --res-dir apps/system/res \
-  --output "$OUT/org.tizen.dali.system.tpk" \
+  --output "$OUT/org.tizen.system.tpk" \
   --profile action-provider-test-platform \
   --scratch-dir "$SCRATCH"
 ```
@@ -121,7 +121,7 @@ python3 scripts/package_rpk.py \
   --manifest "$BUILD/plugins/app/tizen-manifest.xml" \
   --lib "$BUILD/plugins/app/libplugin-action-tv-app.so" \
   --res-dir plugins/app/res \
-  --output "$OUT/org.tizen.dali.plugin.app.rpk" \
+  --output "$OUT/org.tizen.plugin.app.rpk" \
   --profile action-provider-test-platform \
   --scratch-dir "$SCRATCH"
 ```
@@ -133,7 +133,7 @@ python3 scripts/package_rpk.py \
 1. **설치**:
    ```bash
    sdb -s 127.0.0.1:44097 install "$OUT/<pkgid>.tpk"
-   sdb -s 127.0.0.1:44097 shell "pkgcmd -l | grep org.tizen.dali"
+   sdb -s 127.0.0.1:44097 shell "pkgcmd -l | grep org.tizen."
    ```
 2. **BG 액션 및 Plugin 호출** (UI 미기동 확인 포함):
    ```bash
@@ -167,12 +167,12 @@ python3 -m unittest discover -s scripts/tests -v
 
 # 정상 경로(happy) 시퀀스 검증
 python3 scripts/verify_dlog.py /path/to/settings_dlog.txt \
-  --app org.tizen.dali.settings \
+  --app org.tizen.settings \
   --expect ui_created,ui_nav_selected,state_write_ok
 
 # 부정/장애 주입(negative) 검증 (action_err:err 발행 + 크래시 0건)
 python3 scripts/verify_dlog.py /path/to/settings_neg_dlog.txt \
-  --app org.tizen.dali.settings \
+  --app org.tizen.settings \
   --mode negative \
   --expect action_err:err
 ```

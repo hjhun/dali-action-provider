@@ -76,7 +76,7 @@ struct ActionLogEntry {
   std::string updated_at;
 };
 
-// Shared SQLite WAL domain store for org.tizen.dali.health.
+// Shared SQLite WAL domain store for org.tizen.health.
 class HealthModel {
  public:
   explicit HealthModel(action_common::StateStore& store);

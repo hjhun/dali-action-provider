@@ -46,7 +46,7 @@ class GamingFgActionService final
 
   rpc_port::implgaming::TizenEntityStatus CheckGameBarGenreEnable(
       rpc_port::implgaming::TizenEntityGameBarGenreEnabled&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus CloseGameBar() override {
     const auto res = model_.CloseGameBar();
@@ -55,31 +55,31 @@ class GamingFgActionService final
   }
   rpc_port::implgaming::TizenEntityStatus GetBookmarks(
       std::vector<rpc_port::implgaming::TizenEntityGame>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetConnectedConsoles(
       std::vector<rpc_port::implgaming::TizenEntityBroadcastSource>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetGameBarGenre(
       std::optional<rpc_port::implgaming::TizenEntityGameBarGenre>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetGameBarGenreOptions(
       std::vector<rpc_port::implgaming::TizenEntityGameBarGenre>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetLastPlayed(
       std::optional<rpc_port::implgaming::TizenEntityGame>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetRecentlyPlayed(
       std::vector<rpc_port::implgaming::TizenEntityGame>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus GetSubscriptions(
       std::vector<rpc_port::implgaming::TizenEntitySubscription>&) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus Launch(
       rpc_port::implgaming::TizenEntityGame game,
@@ -96,15 +96,15 @@ class GamingFgActionService final
   }
   rpc_port::implgaming::TizenEntityStatus SetGameBarGenre(
       rpc_port::implgaming::TizenEntityGameBarGenre) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus AddBookmark(
       rpc_port::implgaming::TizenEntityGame) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
   rpc_port::implgaming::TizenEntityStatus RemoveBookmark(
       rpc_port::implgaming::TizenEntityGame) override {
-    return {false, "Handled by org.tizen.dali.gaming.service"};
+    return {false, "Handled by org.tizen.gaming.service"};
   }
 
  private:

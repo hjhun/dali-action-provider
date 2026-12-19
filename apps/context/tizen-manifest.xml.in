@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.context" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.context" version="0.1.0">
     <profile name="common"/>
     <label>Context</label>
 
-    <service-application appid="org.tizen.dali.context.service" exec="dali-context-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+    <service-application appid="org.tizen.context.service" exec="dali-context-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
         <label>Context Background Service</label>
         <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
         <metadata key="http://tizen.org/metadata/action" value="Tv_Tizen.Action.Plugin.Context_GetCatalog.action"/>

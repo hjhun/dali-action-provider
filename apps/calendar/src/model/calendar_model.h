@@ -71,7 +71,7 @@ struct ActionLogEntry {
   std::string updated_at;
 };
 
-// Shared SQLite WAL domain store for org.tizen.dali.calendar.
+// Shared SQLite WAL domain store for org.tizen.calendar.
 class CalendarModel {
  public:
   explicit CalendarModel(action_common::StateStore& store);

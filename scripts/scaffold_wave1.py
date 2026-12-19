@@ -64,7 +64,7 @@ SPECS: list[PkgSpec] = [
     # Settings is included in plan output only (never overwritten)
     PkgSpec(
         "calendar",
-        "org.tizen.dali.calendar",
+        "org.tizen.calendar",
         "Calendar",
         "Events & Schedules",
         "tpk",
@@ -77,7 +77,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "reminder",
-        "org.tizen.dali.reminder",
+        "org.tizen.reminder",
         "Reminder",
         "Tasks & Alerts",
         "tpk",
@@ -90,7 +90,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "photo",
-        "org.tizen.dali.photo",
+        "org.tizen.photo",
         "Photo",
         "Gallery & Storage Share",
         "tpk",
@@ -103,7 +103,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "health",
-        "org.tizen.dali.health",
+        "org.tizen.health",
         "Health",
         "Wellness & Metrics",
         "tpk",
@@ -116,7 +116,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "music",
-        "org.tizen.dali.music",
+        "org.tizen.music",
         "Music",
         "Audio Library & Playback",
         "tpk",
@@ -129,7 +129,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "video",
-        "org.tizen.dali.video",
+        "org.tizen.video",
         "Video",
         "Video, Media & Content",
         "tpk",
@@ -142,7 +142,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "broadcast",
-        "org.tizen.dali.broadcast",
+        "org.tizen.broadcast",
         "Broadcast",
         "Live TV, Channels & PVR",
         "tpk",
@@ -155,7 +155,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "art",
-        "org.tizen.dali.art",
+        "org.tizen.art",
         "Art",
         "Art Mode & Gallery",
         "tpk",
@@ -168,7 +168,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "camera",
-        "org.tizen.dali.camera",
+        "org.tizen.camera",
         "Camera",
         "Capture & Lens Control",
         "tpk",
@@ -181,7 +181,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "iot",
-        "org.tizen.dali.iot",
+        "org.tizen.iot",
         "IoT",
         "Smart Home Devices",
         "tpk",
@@ -194,7 +194,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "gaming",
-        "org.tizen.dali.gaming",
+        "org.tizen.gaming",
         "Gaming",
         "Game Hub & Performance",
         "tpk",
@@ -207,7 +207,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "multiview",
-        "org.tizen.dali.multiview",
+        "org.tizen.multiview",
         "MultiView",
         "Split Screen & Layout",
         "tpk",
@@ -220,7 +220,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "browser",
-        "org.tizen.dali.browser",
+        "org.tizen.browser",
         "Browser",
         "Web Tabs & Navigation",
         "tpk",
@@ -233,7 +233,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "screenshare",
-        "org.tizen.dali.screenshare",
+        "org.tizen.screenshare",
         "ScreenShare",
         "Mirroring & Cast",
         "tpk",
@@ -246,7 +246,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "system",
-        "org.tizen.dali.system",
+        "org.tizen.system",
         "System",
         "Volume & Speaker Control",
         "tpk",
@@ -259,7 +259,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "appaccount",
-        "org.tizen.dali.appaccount",
+        "org.tizen.appaccount",
         "AppAccount",
         "Linked App Accounts",
         "tpk",
@@ -272,7 +272,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "profile",
-        "org.tizen.dali.profile",
+        "org.tizen.profile",
         "Profile",
         "User Profiles & Preferences",
         "tpk",
@@ -285,7 +285,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "context",
-        "org.tizen.dali.context",
+        "org.tizen.context",
         "Context",
         "Background Context Service",
         "tpk",
@@ -298,7 +298,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "home",
-        "org.tizen.dali.home",
+        "org.tizen.home",
         "Home",
         "Home Dashboard",
         "tpk",
@@ -311,7 +311,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "presentation",
-        "org.tizen.dali.presentation",
+        "org.tizen.presentation",
         "Presentation",
         "Notifications & Cards",
         "tpk",
@@ -324,7 +324,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "securitycenter",
-        "org.tizen.dali.securitycenter",
+        "org.tizen.securitycenter",
         "SecurityCenter",
         "Privacy & Security Status",
         "tpk",
@@ -338,7 +338,7 @@ SPECS: list[PkgSpec] = [
     # 3 Plugin-only RPKs
     PkgSpec(
         "app",
-        "org.tizen.dali.plugin.app",
+        "org.tizen.plugin.app",
         "App Plugin",
         "App Management Plugin RPK",
         "rpk",
@@ -351,7 +351,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "control",
-        "org.tizen.dali.plugin.control",
+        "org.tizen.plugin.control",
         "Control Plugin",
         "Device Control Plugin RPK",
         "rpk",
@@ -364,7 +364,7 @@ SPECS: list[PkgSpec] = [
     ),
     PkgSpec(
         "screen",
-        "org.tizen.dali.plugin.screen",
+        "org.tizen.plugin.screen",
         "Screen Plugin",
         "Screen Analysis Plugin RPK",
         "rpk",
@@ -1777,7 +1777,7 @@ def main() -> int:
     plan: list[dict[str, Any]] = [
         {
             "slug": "settings",
-            "pkgid": "org.tizen.dali.settings",
+            "pkgid": "org.tizen.settings",
             "kind": "tpk",
             "dir": "apps/settings",
             "profile": "action-provider-test-platform",

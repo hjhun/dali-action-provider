@@ -22,7 +22,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.multiview";
+constexpr const char* kPkgId = "org.tizen.multiview";
 constexpr const char* kLogTag = "DALI_MULTIVIEW_UI";
 
 using Dali::Ui::CornerRadiusPolicy;
@@ -264,8 +264,8 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
                            Hex(0x38BDF8), [this]() {
                              model_->LaunchSplit(
                                  "split2",
-                                 {{"slot1", "org.tizen.dali.broadcast"},
-                                  {"slot2", "org.tizen.dali.browser"}},
+                                 {{"slot1", "org.tizen.broadcast"},
+                                  {"slot2", "org.tizen.browser"}},
                                  nullptr);
                              ScheduleRefresh();
                            }));
@@ -273,15 +273,15 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
                            Hex(0x38BDF8), [this]() {
                              model_->LaunchSplit(
                                  "split3",
-                                 {{"slot1", "org.tizen.dali.broadcast"},
-                                  {"slot2", "org.tizen.dali.browser"},
-                                  {"slot3", "org.tizen.dali.gaming"}},
+                                 {{"slot1", "org.tizen.broadcast"},
+                                  {"slot2", "org.tizen.browser"},
+                                  {"slot3", "org.tizen.gaming"}},
                                  nullptr);
                              ScheduleRefresh();
                            }));
     mode_bar_.Add(MakePill("PIP Mode", l.active && l.layout_type == "pip",
                            Hex(0xFBBF24), [this]() {
-                             model_->OpenPip("org.tizen.dali.video", nullptr);
+                             model_->OpenPip("org.tizen.video", nullptr);
                              ScheduleRefresh();
                            }));
     if (l.active && l.layout_type == "pip") {

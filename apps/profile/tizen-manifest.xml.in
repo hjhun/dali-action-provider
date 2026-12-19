@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.dali.profile" version="0.1.0">
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.tizen.profile" version="0.1.0">
     <profile name="common"/>
     <label>Profile</label>
 
-    <ui-application appid="org.tizen.dali.profile" exec="dali-profile-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.tizen.profile" exec="dali-profile-ui" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>Profile</label>
         <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_FindById"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Common_Tizen.Action.View_GetAnnotatedViews"/>
@@ -11,7 +11,7 @@
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Profile_GoToScreen"/>
     </ui-application>
 
-    <service-application appid="org.tizen.dali.profile.service" exec="dali-profile-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
+    <service-application appid="org.tizen.profile.service" exec="dali-profile-service" type="capp" multiple="false" taskmanage="false" auto-restart="false" on-boot="false">
         <label>Profile Background Service</label>
         <metadata key="http://tizen.org/metadata/action/allow-background-launch" value="true"/>
         <metadata key="http://tizen.org/metadata/action/provider" value="Tv_Tizen.Action.Profile_GetCurrentProfile"/>

@@ -31,20 +31,20 @@ class PhotoFgActionService final
       rpc_port::implphoto::TizenEntityPhoto /*photo*/,
       std::optional<rpc_port::implphoto::TizenEntityPhoto>& /*result*/)
       override {
-    return {false, "Background action handled by org.tizen.dali.photo.service"};
+    return {false, "Background action handled by org.tizen.photo.service"};
   }
   rpc_port::implphoto::TizenEntityStatus DeletePhoto(
       std::vector<rpc_port::implphoto::TizenEntityPhoto> /*Photo*/) override {
-    return {false, "Background action handled by org.tizen.dali.photo.service"};
+    return {false, "Background action handled by org.tizen.photo.service"};
   }
   rpc_port::implphoto::TizenEntityStatus GetMemories(
       rpc_port::implphoto::TizenEntityMemoryFeed& /*result*/) override {
-    return {false, "Background action handled by org.tizen.dali.photo.service"};
+    return {false, "Background action handled by org.tizen.photo.service"};
   }
   rpc_port::implphoto::TizenEntityStatus Search(
       rpc_port::implphoto::TizenEntityPhotoQuery /*photoQuery*/,
       std::vector<rpc_port::implphoto::TizenEntityPhoto>& /*result*/) override {
-    return {false, "Background action handled by org.tizen.dali.photo.service"};
+    return {false, "Background action handled by org.tizen.photo.service"};
   }
 
   rpc_port::implphoto::TizenEntityStatus GetCurrent(

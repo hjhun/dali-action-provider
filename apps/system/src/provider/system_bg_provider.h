@@ -48,25 +48,25 @@ class SystemBgActionService final
       int /*step*/,
       std::optional<rpc_port::implsystem::TizenEntityVolume>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.system"};
+    return {false, "Handled by org.tizen.system"};
   }
   rpc_port::implsystem::TizenEntityStatus MuteVolume() override {
-    return {false, "Handled by org.tizen.dali.system"};
+    return {false, "Handled by org.tizen.system"};
   }
   rpc_port::implsystem::TizenEntityStatus RaiseVolume(
       int /*step*/,
       std::optional<rpc_port::implsystem::TizenEntityVolume>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.system"};
+    return {false, "Handled by org.tizen.system"};
   }
   rpc_port::implsystem::TizenEntityStatus SetVolume(
       int /*level*/,
       std::optional<rpc_port::implsystem::TizenEntityVolume>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.system"};
+    return {false, "Handled by org.tizen.system"};
   }
   rpc_port::implsystem::TizenEntityStatus UnmuteVolume() override {
-    return {false, "Handled by org.tizen.dali.system"};
+    return {false, "Handled by org.tizen.system"};
   }
 
  private:

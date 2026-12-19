@@ -25,7 +25,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.music";
+constexpr const char* kPkgId = "org.tizen.music";
 constexpr const char* kLogTag = "DALI_MUSIC_UI";
 
 using Dali::Ui::CornerRadiusPolicy;

@@ -77,18 +77,18 @@ class MultiviewFgActionService final
   rpc_port::implmultiview::TizenEntityStatus GetModeInfo(
       std::optional<rpc_port::implmultiview::TizenEntityMultiViewLayout>&)
       override {
-    return {false, "Handled by org.tizen.dali.multiview.service"};
+    return {false, "Handled by org.tizen.multiview.service"};
   }
 
   rpc_port::implmultiview::TizenEntityStatus GetRunningApps(
       std::vector<rpc_port::implmultiview::TizenEntityApp>&) override {
-    return {false, "Handled by org.tizen.dali.multiview.service"};
+    return {false, "Handled by org.tizen.multiview.service"};
   }
 
   rpc_port::implmultiview::TizenEntityStatus GetSupportedApps(
       rpc_port::implmultiview::TizenEntityMultiViewSlot,
       std::vector<rpc_port::implmultiview::TizenEntityApp>&) override {
-    return {false, "Handled by org.tizen.dali.multiview.service"};
+    return {false, "Handled by org.tizen.multiview.service"};
   }
 
   rpc_port::implmultiview::TizenEntityStatus Launch(

@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.calendar";
+constexpr const char* kPkgId = "org.tizen.calendar";
 constexpr const char* kLogTag = "DALI_CALENDAR_SVC";
 
 class CalendarServiceApp final : public service_common::ServiceAppBase {

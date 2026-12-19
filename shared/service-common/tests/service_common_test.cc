@@ -14,7 +14,7 @@ namespace {
 class DummyService : public ServiceAppBase {
  public:
   explicit DummyService(bool should_succeed, bool with_bridge = false)
-      : ServiceAppBase("org.tizen.dali.test"),
+      : ServiceAppBase("org.tizen.test"),
         succeed_(should_succeed),
         with_bridge_(with_bridge) {}
 

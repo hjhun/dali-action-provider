@@ -28,7 +28,7 @@ class HealthFgActionService final
   rpc_port::implhealth::TizenEntityStatus GetSummary(
       rpc_port::implhealth::TizenEntityHealthSummary& /*result*/) override {
     return {false,
-            "Background action handled by org.tizen.dali.health.service"};
+            "Background action handled by org.tizen.health.service"};
   }
 
   rpc_port::implhealth::TizenEntityStatus StartWorkout(

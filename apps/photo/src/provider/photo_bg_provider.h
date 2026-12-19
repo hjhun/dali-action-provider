@@ -108,7 +108,7 @@ class PhotoBgActionService final
   rpc_port::implphoto::TizenEntityStatus GetCurrent(
       std::optional<rpc_port::implphoto::TizenEntityPhoto>& /*result*/)
       override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
 
   rpc_port::implphoto::TizenEntityStatus GetMemories(
@@ -137,7 +137,7 @@ class PhotoBgActionService final
 
   rpc_port::implphoto::TizenEntityStatus PlayMemory(
       rpc_port::implphoto::TizenEntityMemory /*memory*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
 
   rpc_port::implphoto::TizenEntityStatus Search(
@@ -165,27 +165,27 @@ class PhotoBgActionService final
 
   rpc_port::implphoto::TizenEntityStatus Show(
       rpc_port::implphoto::TizenEntityPhoto /*photo*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
   rpc_port::implphoto::TizenEntityStatus StartSlideshow(
       std::vector<rpc_port::implphoto::TizenEntityPhoto> /*Photo*/,
       std::vector<rpc_port::implphoto::TizenEntityPhoto>& /*result*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
   rpc_port::implphoto::TizenEntityStatus StopSlideshow() override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
   rpc_port::implphoto::TizenEntityStatus ShowInArtMode(
       std::optional<rpc_port::implphoto::TizenEntityPhoto> /*photo*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
   rpc_port::implphoto::TizenEntityStatus Open(
       std::optional<std::string> /*source*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
   rpc_port::implphoto::TizenEntityStatus OpenInGenerativePhoto(
       std::optional<rpc_port::implphoto::TizenEntityPhoto> /*photo*/) override {
-    return {false, "Foreground action handled by org.tizen.dali.photo"};
+    return {false, "Foreground action handled by org.tizen.photo"};
   }
 
  private:

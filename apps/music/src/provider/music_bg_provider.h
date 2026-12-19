@@ -140,11 +140,11 @@ class MusicBgActionService final
 
   rpc_port::implmusic::TizenEntityStatus Play(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.music"};
+    return {false, "Handled by org.tizen.music"};
   }
   rpc_port::implmusic::TizenEntityStatus PlayFile(
       rpc_port::implmusic::TizenEntityFile) override {
-    return {false, "Handled by org.tizen.dali.music"};
+    return {false, "Handled by org.tizen.music"};
   }
 
   rpc_port::implmusic::TizenEntityStatus RemoveFromLibrary(
@@ -209,7 +209,7 @@ class MusicBgActionService final
       rpc_port::implmusic::TizenEntityUtteranceQuery,
       std::optional<std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.music"};
+    return {false, "Handled by org.tizen.music"};
   }
 
   rpc_port::implmusic::TizenEntityStatus SearchArtist(
@@ -321,7 +321,7 @@ class MusicBgActionService final
 
   rpc_port::implmusic::TizenEntityStatus StartStation(
       rpc_port::implmusic::TizenEntityStation) override {
-    return {false, "Handled by org.tizen.dali.music"};
+    return {false, "Handled by org.tizen.music"};
   }
 
   rpc_port::implmusic::TizenEntityStatus GetRecentlyPlayed(

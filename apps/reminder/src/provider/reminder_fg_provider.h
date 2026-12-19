@@ -23,16 +23,16 @@ class ReminderFgActionService final : public rpc_port::implreminder::stub::Tizen
   void OnTerminate() override {}
 
   rpc_port::implreminder::TizenEntityStatus Add(rpc_port::implreminder::TizenEntityReminder /*reminder*/, std::optional<rpc_port::implreminder::TizenEntityReminder>& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.reminder.service"};
+    return {false, "Handled by org.tizen.reminder.service"};
   }
   rpc_port::implreminder::TizenEntityStatus Delete(rpc_port::implreminder::TizenEntityReminder /*reminder*/) override {
-    return {false, "Handled by org.tizen.dali.reminder.service"};
+    return {false, "Handled by org.tizen.reminder.service"};
   }
   rpc_port::implreminder::TizenEntityStatus Search(rpc_port::implreminder::TizenEntityReminderQuery /*reminderQuery*/, std::vector<rpc_port::implreminder::TizenEntityReminder>& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.reminder.service"};
+    return {false, "Handled by org.tizen.reminder.service"};
   }
   rpc_port::implreminder::TizenEntityStatus Update(rpc_port::implreminder::TizenEntityReminder /*reminder*/, rpc_port::implreminder::TizenEntityReminder& /*result*/) override {
-    return {false, "Handled by org.tizen.dali.reminder.service"};
+    return {false, "Handled by org.tizen.reminder.service"};
   }
 
  private:

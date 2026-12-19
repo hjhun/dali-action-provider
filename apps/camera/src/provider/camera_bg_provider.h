@@ -38,11 +38,11 @@ class CameraBgActionService final
   }
 
   rpc_port::implcamera::TizenEntityStatus TakePhoto() override {
-    return {false, "Handled by org.tizen.dali.camera"};
+    return {false, "Handled by org.tizen.camera"};
   }
 
   rpc_port::implcamera::TizenEntityStatus AnalyzeView() override {
-    return {false, "Handled by org.tizen.dali.camera"};
+    return {false, "Handled by org.tizen.camera"};
   }
 
  private:

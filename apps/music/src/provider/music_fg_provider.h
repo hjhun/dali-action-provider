@@ -136,20 +136,20 @@ class MusicFgActionService final
 
   rpc_port::implmusic::TizenEntityStatus AddToLibrary(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus AddToPlaylist(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>,
       rpc_port::implmusic::TizenEntityPlaylist) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus AddToQueue(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus Control(
       rpc_port::implmusic::TizenEntityPlaybackCommand) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus GetCurrent(
       std::optional<std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>>&,
@@ -157,23 +157,23 @@ class MusicFgActionService final
       std::optional<rpc_port::implmusic::TizenEntityPlaybackState>&,
       std::optional<rpc_port::implmusic::TizenEntityPlaybackContext>&)
       override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus GetPlaylistTracks(
       rpc_port::implmusic::TizenEntityPlaylist,
       std::vector<std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus GetPodcastEpisodes(
       rpc_port::implmusic::TizenEntityPodcastShow,
       std::vector<rpc_port::implmusic::TizenEntityPodcastEpisode>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus GetQueue(
       std::optional<int>,
       std::optional<rpc_port::implmusic::TizenEntityQueue>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
 
   rpc_port::implmusic::TizenEntityStatus Play(
@@ -194,27 +194,27 @@ class MusicFgActionService final
 
   rpc_port::implmusic::TizenEntityStatus RemoveFromLibrary(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus RemoveFromPlaylist(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>,
       rpc_port::implmusic::TizenEntityPlaylist) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus RemoveFromQueue(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus Search(
       rpc_port::implmusic::TizenEntityUtteranceQuery,
       std::vector<std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>>&)
       override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchAlbum(
       rpc_port::implmusic::TizenEntityMusicQuery,
       std::vector<rpc_port::implmusic::TizenEntityAlbum>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
 
   rpc_port::implmusic::TizenEntityStatus SearchAndPlay(
@@ -234,41 +234,41 @@ class MusicFgActionService final
   rpc_port::implmusic::TizenEntityStatus SearchArtist(
       rpc_port::implmusic::TizenEntityMusicQuery,
       std::vector<rpc_port::implmusic::TizenEntityArtist>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchPlaylist(
       rpc_port::implmusic::TizenEntityMusicQuery,
       std::vector<rpc_port::implmusic::TizenEntityPlaylist>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchPodcast(
       rpc_port::implmusic::TizenEntityPodcastQuery,
       std::vector<rpc_port::implmusic::TizenEntityPodcastShow>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchPodcastEpisode(
       rpc_port::implmusic::TizenEntityPodcastQuery,
       std::vector<rpc_port::implmusic::TizenEntityPodcastEpisode>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchStation(
       rpc_port::implmusic::TizenEntityMusicQuery,
       std::vector<rpc_port::implmusic::TizenEntityStation>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SearchTrack(
       rpc_port::implmusic::TizenEntityMusicQuery,
       std::vector<rpc_port::implmusic::TizenEntityTrack>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SetAffinity(
       std::unique_ptr<rpc_port::implmusic::TizenEntityPlayable>,
       std::string) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
   rpc_port::implmusic::TizenEntityStatus SetState(
       rpc_port::implmusic::TizenEntityPlaybackSetting) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
 
   rpc_port::implmusic::TizenEntityStatus StartStation(
@@ -287,7 +287,7 @@ class MusicFgActionService final
   rpc_port::implmusic::TizenEntityStatus GetRecentlyPlayed(
       std::optional<int>,
       std::vector<rpc_port::implmusic::TizenEntityTrack>&) override {
-    return {false, "Handled by org.tizen.dali.music.service"};
+    return {false, "Handled by org.tizen.music.service"};
   }
 
  private:

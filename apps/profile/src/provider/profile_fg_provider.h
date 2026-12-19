@@ -28,12 +28,12 @@ class ProfileFgActionService final
   rpc_port::implprofile::TizenEntityStatus GetCurrentProfile(
       std::optional<rpc_port::implprofile::TizenEntityProfile>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.profile.service"};
+    return {false, "Handled by org.tizen.profile.service"};
   }
   rpc_port::implprofile::TizenEntityStatus GetProfiles(
       std::vector<rpc_port::implprofile::TizenEntityProfile>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.profile.service"};
+    return {false, "Handled by org.tizen.profile.service"};
   }
 
   rpc_port::implprofile::TizenEntityStatus GoToScreen(
@@ -50,7 +50,7 @@ class ProfileFgActionService final
       rpc_port::implprofile::TizenEntityProfile /*profile*/,
       std::optional<rpc_port::implprofile::TizenEntityProfile>& /*result*/)
       override {
-    return {false, "Handled by org.tizen.dali.profile.service"};
+    return {false, "Handled by org.tizen.profile.service"};
   }
 
  private:

@@ -24,7 +24,7 @@
 
 namespace {
 
-constexpr const char* kPkgId = "org.tizen.dali.reminder";
+constexpr const char* kPkgId = "org.tizen.reminder";
 constexpr const char* kLogTag = "DALI_REMINDER_UI";
 
 using Dali::Ui::CornerRadiusPolicy;
