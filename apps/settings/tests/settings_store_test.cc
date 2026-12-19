@@ -77,5 +77,71 @@ TEST(SettingsDomainStoreTest, SeedBluetoothAndSettingsCrud) {
   std::filesystem::remove_all(dir);
 }
 
+TEST(SettingsDomainStoreTest, GeneralItemsBoundariesAndRollback) {
+  const auto dir =
+      std::filesystem::temp_directory_path() / "dali_settings_boundary_test";
+  std::filesystem::remove_all(dir);
+  const std::string db = (dir / "state.db").string();
+
+  action_common::StateStore raw;
+  ASSERT_TRUE(raw.Open(db));
+  SettingsDomainStore domain(raw);
+  ASSERT_TRUE(domain.EnsureSeeded());
+
+  // General items seeded & validated.
+  ASSERT_TRUE(domain.GetItem("general.auto_update").has_value());
+  EXPECT_EQ(domain.GetItem("general.auto_update")->value, "true");
+  EXPECT_TRUE(domain.SetItemValue("general.auto_update", "false").success);
+  EXPECT_EQ(domain.GetItem("general.auto_update")->value_name, "Off");
+  EXPECT_FALSE(domain.SetItemValue("general.auto_update", "maybe").success);
+  EXPECT_EQ(domain.GetItem("general.auto_update")->value, "false");
+
+  ASSERT_TRUE(domain.GetItem("general.language").has_value());
+  EXPECT_TRUE(domain.SetItemValue("general.language", "ko_KR").success);
+  EXPECT_EQ(domain.GetItem("general.language")->value_name, "한국어");
+  EXPECT_FALSE(domain.SetItemValue("general.language", "fr_FR").success);
+  EXPECT_EQ(domain.GetItem("general.language")->value, "ko_KR");
+
+  // Picture mode & theme boundaries.
+  EXPECT_TRUE(domain.SetItemValue("picture.mode", "2").success);
+  EXPECT_EQ(domain.GetItem("picture.mode")->value_name, "Movie");
+  EXPECT_FALSE(domain.SetItemValue("picture.mode", "9").success);
+  EXPECT_EQ(domain.GetItem("picture.mode")->value, "2");
+  EXPECT_TRUE(domain.SetItemValue("display.theme", "dark").success);
+  EXPECT_FALSE(domain.SetItemValue("display.theme", "neon").success);
+  EXPECT_EQ(domain.GetItem("display.theme")->value, "dark");
+
+  // Zoom boundaries (100..500).
+  EXPECT_FALSE(domain.SetMagnificationZoom(99).success);
+  EXPECT_FALSE(domain.SetMagnificationZoom(501).success);
+  EXPECT_TRUE(domain.SetMagnificationZoom(100).success);
+  EXPECT_FALSE(domain.IsMagnificationEnabled());
+  EXPECT_TRUE(domain.SetMagnificationZoom(500).success);
+  EXPECT_TRUE(domain.IsMagnificationEnabled());
+
+  // Failed transaction preserves prior state (rollback).
+  const uint64_t gen_before = raw.Generation();
+  const bool tx_ok = raw.RunInTransaction([&](action_common::StateStore& s) {
+    s.SetValue("settings.active_page", "should_rollback");
+    return false;
+  });
+  EXPECT_FALSE(tx_ok);
+  EXPECT_EQ(domain.ActivePage(), "home");
+  EXPECT_EQ(raw.Generation(), gen_before);
+
+  // Search filtering.
+  EXPECT_FALSE(domain.SearchItems("general").empty());
+  EXPECT_TRUE(domain.SearchItems("zzznomatch").empty());
+
+  // Replace vs multi speaker connection.
+  EXPECT_TRUE(domain.ConnectDevice("AA:BB:CC:DD:EE:01", "multi").success);
+  EXPECT_TRUE(domain.ConnectDevice("AA:BB:CC:DD:EE:02", "multi").success);
+  EXPECT_EQ(domain.GetConnectedSpeakers().size(), 2u);
+  EXPECT_TRUE(domain.ConnectDevice("AA:BB:CC:DD:EE:01", "replace").success);
+  EXPECT_EQ(domain.GetConnectedSpeakers().size(), 1u);
+
+  std::filesystem::remove_all(dir);
+}
+
 }  // namespace
 }  // namespace settings_domain

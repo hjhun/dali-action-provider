@@ -81,6 +81,18 @@ bool SettingsDomainStore::EnsureSeeded() {
   if (!store_.Exec(kSchemaSql)) {
     return false;
   }
+  const char* ensure_general_items = R"(
+    INSERT OR IGNORE INTO settings_items
+      (menu_id, display_name, category, value, value_name, help_text, kind, min_val, max_val, step_val, allowed_values_json)
+    VALUES
+      ('general.auto_update', 'Auto Update', 'General', 'true', 'On', 'Automatically install system updates', 'switch', 0, 0, 1,
+       '[{"value":"true","valueName":"On","EnableStatus":"Enabled"},{"value":"false","valueName":"Off","EnableStatus":"Enabled"}]'),
+      ('general.language', 'Language', 'General', 'en_US', 'English', 'Choose interface display language', 'option', 0, 0, 1,
+       '[{"value":"en_US","valueName":"English","EnableStatus":"Enabled"},{"value":"ko_KR","valueName":"한국어","EnableStatus":"Enabled"}]');
+  )";
+  if (!store_.Exec(ensure_general_items)) {
+    return false;
+  }
   if (store_.GetValue("settings.seeded") == "1") {
     return true;
   }
@@ -458,13 +470,22 @@ OpResult SettingsDomainStore::SetItemValue(const std::string& menu_id,
     } else {
       return {false, "Invalid display.theme value (expected light|dark)"};
     }
-  } else if (menu_id == "accessibility.magnification_enabled") {
+  } else if (menu_id == "accessibility.magnification_enabled" ||
+             menu_id == "general.auto_update") {
     if (value == "true") {
       display_val = "On";
     } else if (value == "false") {
       display_val = "Off";
     } else {
       return {false, "Expected true or false"};
+    }
+  } else if (menu_id == "general.language") {
+    if (value == "en_US") {
+      display_val = "English";
+    } else if (value == "ko_KR") {
+      display_val = "한국어";
+    } else {
+      return {false, "Invalid general.language value (expected en_US|ko_KR)"};
     }
   }
 
