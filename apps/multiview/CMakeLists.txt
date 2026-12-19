@@ -30,3 +30,11 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(dali-multiview-service PRIVATE multiview-domain service-common plugin-common action-common multiview-gen-tidl PkgConfig::DLOG)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(multiview-domain-tests tests/multiview_model_test.cc)
+  target_link_libraries(multiview-domain-tests PRIVATE multiview-domain GTest::gtest_main)
+  target_compile_options(multiview-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME multiview-domain-tests COMMAND multiview-domain-tests)
+endif()
+
