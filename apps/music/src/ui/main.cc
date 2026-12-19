@@ -1,4 +1,3 @@
-#include <dali-ui-components/public-api/progress-bar.h>
 #include <dali-ui-components/public-api/text-button.h>
 #include <dali-ui-foundation/public-api/layouts/layout-types.h>
 #include <dali-ui-foundation/public-api/layouts/stack-layout-params.h>
@@ -31,7 +30,6 @@ constexpr const char* kLogTag = "DALI_MUSIC_UI";
 
 using Dali::Ui::CornerRadiusPolicy;
 using Dali::Ui::MATCH_PARENT;
-using Dali::Ui::ProgressBar;
 using Dali::Ui::StackLayout;
 using Dali::Ui::StackLayoutParams;
 using Dali::Ui::StackOrientation;
@@ -130,18 +128,31 @@ class MusicUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<music_domain::MusicViewFactory>(ViewRegistry()));
-
-    tidl_stub_ =
-        std::make_unique<rpc_port::implmusic::stub::TizenActionMusic>();
-    tidl_stub_->Listen(std::make_shared<music_domain::MusicFgFactory>(
-        *model_, [this](const std::string& act) {
-          action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok = InstallTidlBindings([this](action_common::StateStore&
+                                                         worker_store) {
+      auto set = std::make_shared<action_common::TidlBindingSet>();
+      auto& model =
+          set->Keep(std::make_unique<music_domain::MusicModel>(worker_store));
+      set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
+          .Listen(
+              std::make_shared<music_domain::MusicViewFactory>(ViewRegistry()));
+      set->Keep(std::make_unique<rpc_port::implmusic::stub::TizenActionMusic>())
+          .Listen(std::make_shared<music_domain::MusicFgFactory>(
+              model, [this](const std::string& act) {
+                PostToUi([this, act] {
+                  action_common::TraceOk("action_out", act, "source=fg_tidl");
+                  scaffold_->SetStatusText("Action: " + act);
+                  ScheduleRefresh();
+                });
+              }));
+      return set;
+    });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -149,8 +160,6 @@ class MusicUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -286,21 +295,16 @@ class MusicUiApp final : public action_common::OneUiAppBase,
     art.Add(ctx_lbl);
     card.Add(art);
 
-    // Progress Bar (explicit opaque colors + height for reliable rendering)
+    // High-contrast opaque track/fill meter (WCAG AA on the dark card).
     const int dur = (cur_track && cur_track->running_time_sec > 0)
                         ? cur_track->running_time_sec
                         : 240;
     const float pct =
         std::min(1.0f, std::max(0.0f, static_cast<float>(st.position_sec) /
                                           static_cast<float>(dur)));
-    auto bar = ProgressBar::New(0.0f, 1.0f);
-    bar.SetValue(pct);
-    bar.SetTrackThickness(8.0f);
-    bar.SetTrackColor(Hex(0x334155));
-    bar.SetTrailColor(Hex(0x818CF8));
-    bar.SetRequestedWidth(MATCH_PARENT);
-    bar.SetRequestedHeight(16.0f);
-    card.Add(bar);
+    oneui_dali::OneUiMeterBar bar(pct, oneui_dali::DarkMediaMeterPalette(
+                                           oneui_dali::MeterAccent::kIndigo));
+    card.Add(bar.Root());
 
     auto time_row = StackLayout::New();
     time_row.SetOrientation(StackOrientation::HORIZONTAL);
@@ -485,6 +489,8 @@ class MusicUiApp final : public action_common::OneUiAppBase,
         st.status + "  |  Queue: " + std::to_string(model_->GetQueue().size()) +
         "  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"music.now_playing",
                              "",
@@ -495,7 +501,7 @@ class MusicUiApp final : public action_common::OneUiAppBase,
                              true,
                              true,
                              tr ? tr->title : (sn ? sn->name : "None"),
-                             "audio",
+                             "media",
                              st.status,
                              ""});
     ViewRegistry().Register({"music.list.panel",
@@ -518,8 +524,6 @@ class MusicUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout hero_col_;
   StackLayout list_col_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::implmusic::stub::TizenActionMusic> tidl_stub_;
   std::string active_tab_ = "queue";
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;

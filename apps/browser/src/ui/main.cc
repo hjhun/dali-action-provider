@@ -3,6 +3,7 @@
 #include <dali-ui-foundation/public-api/layouts/stack-layout-params.h>
 #include <dali-ui-foundation/public-api/layouts/stack-layout.h>
 #include <dali-ui-foundation/public-api/types/ui-color.h>
+#include <dali-ui-foundation/public-api/views/text-controls/input-field.h>
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
@@ -93,6 +94,7 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
     addr_bar_.SetBackgroundColor(Hex(0xFFFFFF));
     addr_bar_.SetProperty(Dali::Actor::Property::NAME, "browser.addressbar");
     scaffold_->Content().Add(addr_bar_);
+    BuildOmnibox();
 
     split_row_ = StackLayout::New();
     split_row_.SetOrientation(StackOrientation::HORIZONTAL);
@@ -131,18 +133,34 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<browser_domain::BrowserViewFactory>(ViewRegistry()));
-
-    tidl_stub_ =
-        std::make_unique<rpc_port::implbrowser::stub::TizenActionBrowser>();
-    tidl_stub_->Listen(std::make_shared<browser_domain::BrowserFgFactory>(
-        *model_, [this](const std::string& act) {
-          action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok =
+        InstallTidlBindings([this](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model = set->Keep(
+              std::make_unique<browser_domain::BrowserModel>(worker_store));
+          set->Keep(
+                 std::make_unique<rpc_port::implview::stub::TizenActionView>())
+              .Listen(std::make_shared<browser_domain::BrowserViewFactory>(
+                  ViewRegistry()));
+          set->Keep(std::make_unique<
+                        rpc_port::implbrowser::stub::TizenActionBrowser>())
+              .Listen(std::make_shared<browser_domain::BrowserFgFactory>(
+                  model, [this](const std::string& act) {
+                    PostToUi([this, act] {
+                      action_common::TraceOk("action_out", act,
+                                             "source=fg_tidl");
+                      scaffold_->SetStatusText("Action: " + act);
+                      ScheduleRefresh();
+                    });
+                  }));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -150,8 +168,6 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -177,6 +193,56 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
           return G_SOURCE_REMOVE;
         },
         ctx);
+  }
+
+  // Persistent search/URL field: built once so RefreshContent() never drops
+  // in-progress typing.
+  void BuildOmnibox() {
+    auto row = StackLayout::New();
+    row.SetOrientation(StackOrientation::HORIZONTAL);
+    row.SetSpacing(8.0f);
+    row.SetRequestedWidth(MATCH_PARENT);
+    row.SetRequestedHeight(WRAP_CONTENT);
+    row.SetProperty(Dali::Actor::Property::NAME, "browser.omnibox");
+
+    omni_input_ = Dali::Ui::InputField::New();
+    omni_input_.SetPlaceholder("Search or type a URL");
+    omni_input_.SetTextColor(Hex(0x0F172A));
+    omni_input_.SetRequestedWidth(MATCH_PARENT);
+    omni_input_.SetRequestedHeight(WRAP_CONTENT);
+    omni_input_.SetLayoutParams(StackLayoutParams::New().SetWeight(1.0f));
+    omni_input_.SetProperty(Dali::Actor::Property::NAME,
+                            "browser.omnibox.input");
+    row.Add(omni_input_);
+    row.Add(MakePill("Go", true, Hex(0x0381FE), Hex(0xFFFFFF),
+                     [this]() { SubmitOmnibox(); }));
+    scaffold_->Content().Add(row);
+  }
+
+  void SubmitOmnibox() {
+    if (!omni_input_ || !model_) return;
+    const std::string text(omni_input_.GetText().CStr());
+    if (text.empty()) {
+      scaffold_->SetStatusText("Type a keyword or URL first");
+      return;
+    }
+    std::string url_reason;
+    const bool is_url =
+        text.find(' ') == std::string::npos &&
+        browser_domain::BrowserModel::NormalizeAndValidateUrl(text, url_reason)
+            .has_value();
+    const auto r = is_url ? model_->OpenPage(text) : model_->SearchWeb(text);
+    action_common::TraceOk("ui_omnibox_submit", "browser.omnibox",
+                           std::string("kind=") + (is_url ? "url" : "search") +
+                               ",ok=" + (r.success ? "1" : "0"));
+    if (r.success) {
+      omni_input_.SetText("");
+      scaffold_->SetStatusText(is_url ? "Opened " + text
+                                      : "Searched \"" + text + "\"");
+    } else {
+      scaffold_->SetStatusText(r.reason);
+    }
+    ScheduleRefresh();
   }
 
   void ClearChildren(StackLayout layout) {
@@ -436,6 +502,8 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
                            "%  |  Last: " + model_->LastAction());
     (void)Col;
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"browser.addressbar",
                              "",
@@ -446,9 +514,22 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
                              true,
                              true,
                              cur_tab ? cur_tab->page.url : "about:blank",
-                             "input",
+                             "textbox",
                              std::to_string(zoom) + "%",
                              ""});
+    ViewRegistry().Register(
+        {"browser.omnibox.input",
+         "",
+         "SearchBar",
+         "Type a keyword to search or a URL to open, then Go",
+         {24, 200, 976, 48},
+         {24, 200, 976, 48},
+         false,
+         true,
+         "Search or type a URL",
+         "searchbox",
+         omni_input_ ? omni_input_.GetText().CStr() : "",
+         ""});
     ViewRegistry().Register({"browser.page.surface",
                              "",
                              "WebPage",
@@ -458,7 +539,7 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
                              false,
                              true,
                              cur_tab ? cur_tab->page.title : "Empty",
-                             "page",
+                             "region",
                              screen,
                              ""});
     ViewRegistry().Register(
@@ -480,11 +561,10 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
   std::unique_ptr<oneui_dali::OneUiScaffold> scaffold_;
   StackLayout tab_strip_;
   StackLayout addr_bar_;
+  Dali::Ui::InputField omni_input_;
   StackLayout split_row_;
   StackLayout page_col_;
   StackLayout side_col_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::implbrowser::stub::TizenActionBrowser> tidl_stub_;
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;
 };

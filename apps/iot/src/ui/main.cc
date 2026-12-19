@@ -107,17 +107,33 @@ class IotUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<iot_domain::IotViewFactory>(ViewRegistry()));
-
-    tidl_stub_ = std::make_unique<rpc_port::impliot::stub::TizenActionIoT>();
-    tidl_stub_->Listen(std::make_shared<iot_domain::IotFgFactory>(
-        *model_, [this](const std::string& act) {
-          action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok =
+        InstallTidlBindings([this](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model =
+              set->Keep(std::make_unique<iot_domain::IotModel>(worker_store));
+          set->Keep(
+                 std::make_unique<rpc_port::implview::stub::TizenActionView>())
+              .Listen(
+                  std::make_shared<iot_domain::IotViewFactory>(ViewRegistry()));
+          set->Keep(std::make_unique<rpc_port::impliot::stub::TizenActionIoT>())
+              .Listen(std::make_shared<iot_domain::IotFgFactory>(
+                  model, [this](const std::string& act) {
+                    PostToUi([this, act] {
+                      action_common::TraceOk("action_out", act,
+                                             "source=fg_tidl");
+                      scaffold_->SetStatusText("Action: " + act);
+                      ScheduleRefresh();
+                    });
+                  }));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -125,8 +141,6 @@ class IotUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -309,6 +323,8 @@ class IotUiApp final : public action_common::OneUiAppBase,
                            "  |  Last Scene: " + last_scene +
                            "  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"iot.devices.grid",
                              "",
@@ -331,7 +347,7 @@ class IotUiApp final : public action_common::OneUiAppBase,
                              false,
                              true,
                              last_scene,
-                             "scenes",
+                             "toolbar",
                              std::to_string(scenes.size()),
                              ""});
     ViewRegistry().Register({"iot.rooms.sidebar",
@@ -343,7 +359,7 @@ class IotUiApp final : public action_common::OneUiAppBase,
                              false,
                              true,
                              room_filter,
-                             "nav",
+                             "navigation",
                              std::to_string(rooms.size()),
                              ""});
   }
@@ -354,8 +370,6 @@ class IotUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout sidebar_col_;
   StackLayout grid_col_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::impliot::stub::TizenActionIoT> tidl_stub_;
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;
 };

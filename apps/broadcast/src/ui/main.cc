@@ -103,18 +103,34 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(std::make_shared<broadcast_domain::BroadcastViewFactory>(
-        ViewRegistry()));
-
-    tidl_stub_ =
-        std::make_unique<rpc_port::implbroadcast::stub::TizenActionBroadcast>();
-    tidl_stub_->Listen(std::make_shared<broadcast_domain::BroadcastFgFactory>(
-        *model_, [this](const std::string& act) {
-          action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok =
+        InstallTidlBindings([this](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model = set->Keep(
+              std::make_unique<broadcast_domain::BroadcastModel>(worker_store));
+          set->Keep(
+                 std::make_unique<rpc_port::implview::stub::TizenActionView>())
+              .Listen(std::make_shared<broadcast_domain::BroadcastViewFactory>(
+                  ViewRegistry()));
+          set->Keep(std::make_unique<
+                        rpc_port::implbroadcast::stub::TizenActionBroadcast>())
+              .Listen(std::make_shared<broadcast_domain::BroadcastFgFactory>(
+                  model, [this](const std::string& act) {
+                    PostToUi([this, act] {
+                      action_common::TraceOk("action_out", act,
+                                             "source=fg_tidl");
+                      scaffold_->SetStatusText("Action: " + act);
+                      ScheduleRefresh();
+                    });
+                  }));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -122,8 +138,6 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -508,6 +522,8 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
                            "  |  REC: " + (pvr.recording ? "ON" : "OFF") +
                            "  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"broadcast.now_playing",
                              "",
@@ -518,7 +534,7 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
                              true,
                              true,
                              cur ? cur->name : "None",
-                             "channel",
+                             "banner",
                              pvr.recording ? "recording" : "live",
                              ""});
     ViewRegistry().Register({"broadcast.epg.grid",
@@ -540,9 +556,6 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
   StackLayout tab_bar_;
   StackLayout banner_container_;
   StackLayout body_container_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::implbroadcast::stub::TizenActionBroadcast>
-      tidl_stub_;
   std::string active_tab_ = "epg";
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;

@@ -98,10 +98,22 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<securitycenter_domain::SecuritycenterViewFactory>(
-            ViewRegistry()));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok = InstallTidlBindings(
+        [this](action_common::StateStore& /*worker_store*/) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          set->Keep(
+                 std::make_unique<rpc_port::implview::stub::TizenActionView>())
+              .Listen(std::make_shared<
+                      securitycenter_domain::SecuritycenterViewFactory>(
+                  ViewRegistry()));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -109,7 +121,6 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -339,6 +350,8 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
                            (selected.empty() ? "" : "  |  App: " + selected) +
                            "  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"securitycenter.status.hero",
                              "",
@@ -361,7 +374,7 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
                              false,
                              true,
                              panel,
-                             "panel",
+                             "region",
                              selected,
                              ""});
   }
@@ -371,7 +384,6 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
   StackLayout tab_bar_;
   StackLayout hero_slot_;
   StackLayout panel_slot_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;
 };

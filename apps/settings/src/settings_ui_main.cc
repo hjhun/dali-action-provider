@@ -339,16 +339,32 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<ViewStub>();
-    view_stub_->Listen(std::make_shared<SettingsViewFactory>(ViewRegistry()));
-
-    settings_stub_ = std::make_unique<SettingsStub>();
-    settings_stub_->Listen(std::make_shared<SettingsFgFactory>(
-        *domain_, [this](const std::string& category) {
-          active_category_ = category;
-          scaffold_->SetStatusText("Opened: " + domain_->ActivePage());
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok =
+        InstallTidlBindings([this](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& domain =
+              set->Keep(std::make_unique<settings_domain::SettingsDomainStore>(
+                  worker_store));
+          set->Keep(std::make_unique<ViewStub>())
+              .Listen(std::make_shared<SettingsViewFactory>(ViewRegistry()));
+          set->Keep(std::make_unique<SettingsStub>())
+              .Listen(std::make_shared<SettingsFgFactory>(
+                  domain, [this](const std::string& category) {
+                    PostToUi([this, category] {
+                      active_category_ = category;
+                      scaffold_->SetStatusText("Opened: " +
+                                               domain_->ActivePage());
+                      ScheduleRefresh();
+                    });
+                  }));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "org.tizen.dali.settings UI ready");
     return true;
@@ -356,8 +372,6 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    settings_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -580,6 +594,8 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
   }
 
   void RegisterInitialAnnotations() {
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"settings.nav.rail",
                              "",
@@ -940,8 +956,6 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
   std::unique_ptr<oneui_dali::OneUiCard> bt_card_;
   std::unique_ptr<oneui_dali::OneUiCard> display_card_;
   std::unique_ptr<oneui_dali::OneUiCard> general_card_;
-  std::unique_ptr<ViewStub> view_stub_;
-  std::unique_ptr<SettingsStub> settings_stub_;
   std::string active_category_ = "all";
   std::string search_query_;
   bool in_refresh_ = false;

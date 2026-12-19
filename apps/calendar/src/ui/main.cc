@@ -289,18 +289,34 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<calendar_domain::CalendarViewFactory>(ViewRegistry()));
-
-    tidl_stub_ =
-        std::make_unique<rpc_port::implcalendar::stub::TizenActionCalendar>();
-    tidl_stub_->Listen(std::make_shared<calendar_domain::CalendarFgFactory>(
-        *model_, [this](const std::string& act) {
-          action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-          ScheduleRefresh();
-        }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok =
+        InstallTidlBindings([this](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model = set->Keep(
+              std::make_unique<calendar_domain::CalendarModel>(worker_store));
+          set->Keep(
+                 std::make_unique<rpc_port::implview::stub::TizenActionView>())
+              .Listen(std::make_shared<calendar_domain::CalendarViewFactory>(
+                  ViewRegistry()));
+          set->Keep(std::make_unique<
+                        rpc_port::implcalendar::stub::TizenActionCalendar>())
+              .Listen(std::make_shared<calendar_domain::CalendarFgFactory>(
+                  model, [this](const std::string& act) {
+                    PostToUi([this, act] {
+                      action_common::TraceOk("action_out", act,
+                                             "source=fg_tidl");
+                      scaffold_->SetStatusText("Action: " + act);
+                      ScheduleRefresh();
+                    });
+                  }));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -308,8 +324,6 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -583,6 +597,8 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
                            std::to_string(model_->EventCount()) +
                            " event(s)  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register(
         {"calendar.month.grid",
@@ -594,7 +610,7 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
          false,
          true,
          MonthName(view_month_) + " " + std::to_string(view_year_),
-         "calendar",
+         "grid",
          selected_ymd_,
          ""});
     ViewRegistry().Register({"calendar.agenda.list",
@@ -634,8 +650,6 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
   GridLayout month_grid_;
   Dali::Ui::InputField add_input_;
   std::unique_ptr<oneui_dali::OneUiCard> agenda_card_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::implcalendar::stub::TizenActionCalendar> tidl_stub_;
 
   std::string today_ymd_;
   std::string selected_ymd_;

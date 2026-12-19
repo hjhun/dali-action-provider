@@ -88,20 +88,35 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
 
     RefreshContent();
 
-    view_stub_ = std::make_unique<rpc_port::implview::stub::TizenActionView>();
-    view_stub_->Listen(
-        std::make_shared<presentation_domain::PresentationViewFactory>(
-            ViewRegistry()));
-
-    tidl_stub_ = std::make_unique<
-        rpc_port::implpresentation::stub::TizenActionPresentation>();
-    tidl_stub_->Listen(
-        std::make_shared<presentation_domain::PresentationFgFactory>(
-            *model_, [this](const std::string& act) {
-              action_common::TraceOk("action_out", act, "source=fg_tidl");
-          scaffold_->SetStatusText("Action: " + act);
-              ScheduleRefresh();
-            }));
+    // TIDL stubs run on the tizen-core worker with a worker-owned StateStore;
+    // UI effects are marshaled back with PostToUi().
+    const bool stubs_ok = InstallTidlBindings([this](action_common::StateStore&
+                                                         worker_store) {
+      auto set = std::make_shared<action_common::TidlBindingSet>();
+      auto& model =
+          set->Keep(std::make_unique<presentation_domain::PresentationModel>(
+              worker_store));
+      set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
+          .Listen(
+              std::make_shared<presentation_domain::PresentationViewFactory>(
+                  ViewRegistry()));
+      set
+          ->Keep(std::make_unique<
+                 rpc_port::implpresentation::stub::TizenActionPresentation>())
+          .Listen(std::make_shared<presentation_domain::PresentationFgFactory>(
+              model, [this](const std::string& act) {
+                PostToUi([this, act] {
+                  action_common::TraceOk("action_out", act, "source=fg_tidl");
+                  scaffold_->SetStatusText("Action: " + act);
+                  ScheduleRefresh();
+                });
+              }));
+      return set;
+    });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stubs");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s UI ready", kPkgId);
     return true;
@@ -109,8 +124,6 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
 
   void OnTerminate() override {
     alive_->store(false);
-    tidl_stub_.reset();
-    view_stub_.reset();
     action_common::OneUiAppBase::OnTerminate();
   }
 
@@ -251,6 +264,31 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
       hm.SetFontSize(11.0f);
       hm.SetTextColor(Hex(0x94A3B8));
       row.Add(hm);
+
+      // The history list advertises hint=select_item; a tap re-presents
+      // that nudge so touch users and agents share one replay path.
+      if (h.id != active.id) {
+        auto replay = Dali::Ui::TextButton::New("Show again");
+        replay.SetFontSize(Tokens().typography.caption_sp);
+        replay.SetPadding(12.0f, 12.0f, 6.0f, 6.0f);
+        replay.SetCornerRadius(16.0f);
+        replay.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
+        replay.SetBackgroundColor(Hex(0x334155));
+        replay.SetTextColor(Hex(0xFFFFFF));
+        replay.ClickedSignal().Connect(
+            this, [this, card = h](Dali::Ui::View, Dali::Ui::InputEvent) {
+              action_common::TraceUiClick("presentation.history.replay");
+              const auto res = model_->ShowNudge(card.title, card.contents);
+              if (!res.success) {
+                action_common::TraceWarnErr("action_err", "presentation.replay",
+                                            res.reason);
+                return;
+              }
+              model_->RecordAction("Replay", card.title);
+              ScheduleRefresh();
+            });
+        row.Add(replay);
+      }
       history_slot_.Add(row);
     }
 
@@ -258,6 +296,8 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
                            std::to_string(active.contents.size()) +
                            "  |  Last: " + model_->LastAction());
 
+    // Publish the rebuilt list atomically to TIDL worker-thread readers.
+    const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     ViewRegistry().Register({"presentation.nudge.card",
                              "",
@@ -289,9 +329,6 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
   std::unique_ptr<oneui_dali::OneUiScaffold> scaffold_;
   StackLayout overlay_slot_;
   StackLayout history_slot_;
-  std::unique_ptr<rpc_port::implview::stub::TizenActionView> view_stub_;
-  std::unique_ptr<rpc_port::implpresentation::stub::TizenActionPresentation>
-      tidl_stub_;
   std::atomic<bool> refresh_pending_{false};
   std::shared_ptr<std::atomic<bool>> alive_;
 };
