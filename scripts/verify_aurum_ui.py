@@ -172,7 +172,7 @@ APP_SPECS: list[AppSpec] = [
         4,
         "org.tizen.dali.browser",
         "Button: + Tab",
-        (643, 113),
+        (538, 98),
         ["ui_created", "ui_click", "state_write_ok"],
     ),
     AppSpec(
@@ -205,8 +205,8 @@ APP_SPECS: list[AppSpec] = [
         "profile",
         5,
         "org.tizen.dali.profile",
-        "Tab: Profiles",
-        (68, 90),
+        "Tab: Manage",
+        (146, 90),
         ["ui_created", "ui_click", "state_write_ok"],
     ),
     AppSpec(
@@ -221,9 +221,9 @@ APP_SPECS: list[AppSpec] = [
         "presentation",
         5,
         "org.tizen.dali.presentation",
-        "Nudge Update + Focus",
-        (200, 180),
-        ["ui_created", "state_write_ok"],
+        "History: Show again",
+        (934, 463),
+        ["ui_created", "ui_click", "state_write_ok"],
         pre_action={
             "name": "Tv_Tizen.Action.Presentation_ShowNudge",
             "appid": "org.tizen.dali.presentation",
