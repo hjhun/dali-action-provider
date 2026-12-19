@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
+#include <unistd.h>
+
+#include <cstdlib>
 
 #include <atomic>
 #include <chrono>
@@ -11,6 +14,141 @@
 
 namespace action_common {
 namespace {
+
+// A trace sink may query the registry (e.g. a focus overlay). The registry
+// must not emit traces while holding its mutex, or this self-deadlocks.
+TEST(AnnotatedViewRegistryDeathTest, TraceSinkCanReenterRegistry) {
+  GTEST_FLAG_SET(death_test_style, "fast");
+  EXPECT_EXIT(
+      {
+        alarm(5);
+        AnnotatedViewRegistry reg;
+        AnnotatedViewEntry entry;
+        entry.id = "btn";
+        reg.Register(entry);
+        size_t seen = 0;
+        SetTraceSink([&](TraceLevel, const std::string&, const std::string&) {
+          seen = reg.Size();
+        });
+        reg.FindById("missing");
+        reg.FindById("");
+        reg.SetFocused("btn");
+        ResetTraceSink();
+        std::exit(seen == 1 ? 0 : 3);
+      },
+      ::testing::ExitedWithCode(0), "");
+}
+
+TEST(AnnotatedViewRegistryTest, WorkerSnapshotsStayConsistentUnderUiWrites) {
+  AnnotatedViewRegistry reg;
+  std::atomic<bool> done{false};
+  std::atomic<int> bad_snapshots{0};
+  std::thread reader([&] {
+    while (!done.load()) {
+      int focused = 0;
+      for (const auto& v : reg.GetAnnotatedViews()) {
+        if (v.id.empty()) ++bad_snapshots;
+        if (v.is_focused) ++focused;
+      }
+      if (focused > 1) ++bad_snapshots;
+      reg.FindById("row_7");
+      reg.GetFocusedView();
+    }
+  });
+  SetTraceSink([](TraceLevel, const std::string&, const std::string&) {});
+  for (int round = 0; round < 300; ++round) {
+    for (int i = 0; i < 16; ++i) {
+      AnnotatedViewEntry e;
+      e.id = "row_" + std::to_string(i);
+      e.annotation_role = "listitem";
+      e.is_focused = (i == round % 16);
+      reg.Register(e);
+    }
+    reg.SetFocused("row_" + std::to_string((round + 3) % 16));
+    if (round % 2 == 0) reg.Clear();
+  }
+  done.store(true);
+  reader.join();
+  ResetTraceSink();
+  EXPECT_EQ(bad_snapshots.load(), 0);
+  EXPECT_EQ(reg.Size(), 16u);
+}
+
+TEST(AnnotatedViewRegistryTest, RebuildPublishesWholeListAtomically) {
+  AnnotatedViewRegistry reg;
+  constexpr size_t kViews = 16;
+  const auto rebuild = [&](int round) {
+    auto scope = reg.Rebuild();
+    reg.Clear();
+    for (size_t i = 0; i < kViews; ++i) {
+      AnnotatedViewEntry e;
+      e.id = "row_" + std::to_string(i);
+      e.is_focused = (i == static_cast<size_t>(round) % kViews);
+      reg.Register(e);
+    }
+  };
+  rebuild(0);
+  ASSERT_EQ(reg.Size(), kViews);
+
+  std::atomic<bool> done{false};
+  std::atomic<int> partial{0};
+  std::thread worker_reader([&] {
+    while (!done.load()) {
+      const auto views = reg.GetAnnotatedViews();
+      if (views.size() != kViews) ++partial;
+      if (!reg.FindById("row_15").success) ++partial;
+    }
+  });
+  SetTraceSink([](TraceLevel, const std::string&, const std::string&) {});
+  for (int round = 1; round < 2000; ++round) rebuild(round);
+  done.store(true);
+  worker_reader.join();
+  ResetTraceSink();
+  EXPECT_EQ(partial.load(), 0);
+  EXPECT_EQ(reg.Size(), kViews);
+  EXPECT_EQ(reg.GetFocusedView().view->id, "row_" + std::to_string(1999 % 16));
+}
+
+TEST(AnnotatedViewRegistryTest, CanonicalRolesCarryDefaultActionHints) {
+  EXPECT_TRUE(IsCanonicalViewRole("searchbox"));
+  EXPECT_TRUE(IsCanonicalViewRole("media"));
+  EXPECT_FALSE(IsCanonicalViewRole("input"));
+  EXPECT_FALSE(IsCanonicalViewRole("gamebar"));
+  EXPECT_FALSE(IsCanonicalViewRole(""));
+  EXPECT_EQ(DefaultActionHint("searchbox"), "hint=type_query,filters_live");
+  EXPECT_EQ(DefaultActionHint("unknown"), "");
+
+  AnnotatedViewRegistry reg;
+  AnnotatedViewEntry search;
+  search.id = "app.search";
+  search.annotation_role = "searchbox";
+  ASSERT_TRUE(reg.Register(search));
+  EXPECT_EQ(reg.FindById("app.search").view->extra,
+            "hint=type_query,filters_live");
+
+  AnnotatedViewEntry custom;
+  custom.id = "app.custom";
+  custom.annotation_role = "button";
+  custom.extra = "action=Browser_OpenPage";
+  ASSERT_TRUE(reg.Register(custom));
+  EXPECT_EQ(reg.FindById("app.custom").view->extra, "action=Browser_OpenPage");
+}
+
+TEST(AnnotatedViewRegistryTest, NotFoundReasonsTellTheAgentWhatToDoNext) {
+  SetTraceSink([](TraceLevel, const std::string&, const std::string&) {});
+  AnnotatedViewRegistry reg;
+  AnnotatedViewEntry e;
+  e.id = "a";
+  reg.Register(e);
+  const auto miss = reg.FindById("b");
+  EXPECT_FALSE(miss.success);
+  EXPECT_NE(miss.reason.find("View not found: b"), std::string::npos);
+  EXPECT_NE(miss.reason.find("1 view(s)"), std::string::npos);
+  EXPECT_NE(miss.reason.find("View_GetAnnotatedViews"), std::string::npos);
+  EXPECT_NE(reg.GetFocusedView().reason.find("View_GetAnnotatedViews"),
+            std::string::npos);
+  ResetTraceSink();
+}
 
 TEST(AnnotatedViewRegistryTest, RegisterFindFocusUnregister) {
   AnnotatedViewRegistry reg;
@@ -190,6 +328,47 @@ TEST(TraceLogTest, FormatsSanitizesAndCapturesEvents) {
   ASSERT_EQ(captured.size(), 2u);
   EXPECT_NE(captured[1].line.find("evt=state_write_ok"), std::string::npos);
 
+  ResetTraceSink();
+}
+
+// Domain models commit through RunInTransaction with raw SQL. Each top-level
+// commit must emit exactly one state_write_ok so DALI_TRACE consumers see
+// the write; rollbacks and nested savepoints must not add events.
+TEST(DaliTraceTest, DomainTransactionCommitEmitsOneWriteEvent) {
+  std::vector<std::string> lines;
+  SetTraceSink([&](TraceLevel, const std::string&, const std::string& line) {
+    lines.push_back(line);
+  });
+  StateStore store;
+  ASSERT_TRUE(store.Open(":memory:"));
+  ASSERT_TRUE(store.Exec("CREATE TABLE t(v INTEGER);"));
+  auto count = [&](const char* evt) {
+    size_t n = 0;
+    for (const auto& l : lines) n += l.find(evt) != std::string::npos;
+    return n;
+  };
+
+  lines.clear();
+  ASSERT_TRUE(store.RunInTransaction([](StateStore& s) {
+    return s.Exec("INSERT INTO t VALUES (1);") &&
+           s.RunInTransaction([](StateStore& n) {
+             return n.Exec("INSERT INTO t VALUES (2);");
+           });
+  }));
+  EXPECT_EQ(count("evt=state_write_ok"), 1u);
+  EXPECT_EQ(count("target=tx"), 1u);
+
+  lines.clear();
+  EXPECT_FALSE(store.RunInTransaction([](StateStore& s) {
+    s.Exec("INSERT INTO t VALUES (3);");
+    return false;
+  }));
+  EXPECT_EQ(count("evt=state_write_ok"), 0u);
+
+  lines.clear();
+  ASSERT_TRUE(store.SetValue("k", "v"));
+  EXPECT_EQ(count("evt=state_write_ok"), 1u);
+  EXPECT_EQ(count("target=k"), 1u);
   ResetTraceSink();
 }
 

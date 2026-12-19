@@ -38,7 +38,8 @@ class StateStore {
 
   bool Exec(const std::string& sql);
   // Executes fn inside BEGIN IMMEDIATE ... COMMIT. Rolls back on false return
-  // or thrown exception so failure paths leave state intact.
+  // or thrown exception so failure paths leave state intact. A committed
+  // top-level transaction emits one DALI_TRACE state_write_ok (target=tx).
   bool RunInTransaction(const TxFn& fn);
 
   bool SetValue(const std::string& key, const std::string& value);
@@ -54,6 +55,8 @@ class StateStore {
  private:
   bool InitSchema();
   bool BumpGenerationLocked();
+  // trace_commit=false lets SetValue/DeleteValue emit their own keyed event.
+  bool RunTransaction(const TxFn& fn, bool trace_commit);
 
   sqlite3* db_ = nullptr;
   std::string db_path_;

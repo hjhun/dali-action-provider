@@ -126,6 +126,10 @@ bool StateStore::Exec(const std::string& sql) {
 bool StateStore::InitSchema() { return Exec(kInitSql); }
 
 bool StateStore::RunInTransaction(const TxFn& fn) {
+  return RunTransaction(fn, true);
+}
+
+bool StateStore::RunTransaction(const TxFn& fn, bool trace_commit) {
   if (db_ == nullptr || !fn) {
     last_error_ = db_ == nullptr ? "Database is not open" : "Null tx callback";
     return false;
@@ -172,6 +176,9 @@ bool StateStore::RunInTransaction(const TxFn& fn) {
       Exec("ROLLBACK;");
       return false;
     }
+    if (trace_commit) {
+      TraceOk("state_write_ok", "tx", "op=commit");
+    }
     return true;
   }
   Exec("ROLLBACK;");
@@ -215,30 +222,32 @@ bool StateStore::SetValue(const std::string& key, const std::string& value) {
     TraceErr("state_write_err", key.empty() ? "-" : key, last_error_);
     return false;
   }
-  const bool ok = RunInTransaction([&](StateStore& s) {
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(
-            s.db_,
-            "INSERT INTO kv_store(key, value, updated_at) "
-            "VALUES (?1, ?2, strftime('%s', 'now')) "
-            "ON CONFLICT(key) DO UPDATE SET "
-            "value = excluded.value, updated_at = excluded.updated_at;",
-            -1, &stmt, nullptr) != SQLITE_OK) {
-      s.last_error_ = sqlite3_errmsg(s.db_);
-      return false;
-    }
-    sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
-                      SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 2, value.c_str(), static_cast<int>(value.size()),
-                      SQLITE_TRANSIENT);
-    const int rc = sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
-    if (rc != SQLITE_DONE) {
-      s.last_error_ = sqlite3_errmsg(s.db_);
-      return false;
-    }
-    return true;
-  });
+  const bool ok = RunTransaction(
+      [&](StateStore& s) {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(
+                s.db_,
+                "INSERT INTO kv_store(key, value, updated_at) "
+                "VALUES (?1, ?2, strftime('%s', 'now')) "
+                "ON CONFLICT(key) DO UPDATE SET "
+                "value = excluded.value, updated_at = excluded.updated_at;",
+                -1, &stmt, nullptr) != SQLITE_OK) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          return false;
+        }
+        sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
+                          SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 2, value.c_str(),
+                          static_cast<int>(value.size()), SQLITE_TRANSIENT);
+        const int rc = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        if (rc != SQLITE_DONE) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          return false;
+        }
+        return true;
+      },
+      /*trace_commit=*/false);
   if (ok) {
     TraceOk("state_write_ok", key, "len=" + std::to_string(value.size()));
   } else {
@@ -277,23 +286,25 @@ bool StateStore::DeleteValue(const std::string& key) {
     TraceErr("state_write_err", key.empty() ? "-" : key, last_error_);
     return false;
   }
-  const bool ok = RunInTransaction([&](StateStore& s) {
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(s.db_, "DELETE FROM kv_store WHERE key = ?1;", -1,
-                           &stmt, nullptr) != SQLITE_OK) {
-      s.last_error_ = sqlite3_errmsg(s.db_);
-      return false;
-    }
-    sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
-                      SQLITE_TRANSIENT);
-    const int rc = sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
-    if (rc != SQLITE_DONE) {
-      s.last_error_ = sqlite3_errmsg(s.db_);
-      return false;
-    }
-    return true;
-  });
+  const bool ok = RunTransaction(
+      [&](StateStore& s) {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(s.db_, "DELETE FROM kv_store WHERE key = ?1;",
+                               -1, &stmt, nullptr) != SQLITE_OK) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          return false;
+        }
+        sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
+                          SQLITE_TRANSIENT);
+        const int rc = sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+        if (rc != SQLITE_DONE) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          return false;
+        }
+        return true;
+      },
+      /*trace_commit=*/false);
   if (ok) {
     TraceOk("state_write_ok", key, "op=delete");
   } else {
@@ -389,7 +400,8 @@ void StateWatcher::RunLoop(std::string /*dir_path*/, std::string base_name,
 
   std::vector<char> buf(4096);
   while (running_.load()) {
-    const int pr = poll(fds, 2, 500);
+    // Event-driven: the stop pipe wakes this poll, so no timeout is needed.
+    const int pr = poll(fds, 2, -1);
     if (pr < 0) {
       if (errno == EINTR) {
         continue;
