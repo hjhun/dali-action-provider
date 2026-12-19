@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/securitycenter_model.h"
 #include "oneui_dali/components.h"
 #include "provider/securitycenter_view_provider.h"
@@ -194,8 +195,10 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
     btn.SetBackgroundColor(active ? Hex(0x15803D)
                                   : Col(Tokens().colors.surface_variant));
     btn.SetTextColor(active ? Hex(0xFFFFFF) : Col(Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;
@@ -291,6 +294,7 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
         row.Toggle().SelectionChangedSignal().Connect(
             this, [this, name = p.app_name, is_cam](Dali::Ui::View, bool sel,
                                                     Dali::Ui::InputEvent) {
+              action_common::TraceUiSwitch("securitycenter." + std::string(is_cam ? "camera." : "mic.") + name, sel);
               if (is_cam) {
                 model_->SetCameraPermission(name, sel);
               } else {

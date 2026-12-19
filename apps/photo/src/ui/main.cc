@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/photo_model.h"
 #include "oneui_dali/components.h"
 #include "provider/photo_fg_provider.h"
@@ -148,6 +149,7 @@ class PhotoUiApp final : public action_common::OneUiAppBase,
     tidl_stub_ = std::make_unique<rpc_port::implphoto::stub::TizenActionPhoto>();
     tidl_stub_->Listen(std::make_shared<photo_domain::PhotoFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           if (act == "PlayMemory") {
             active_tab_ = "memories";
@@ -218,8 +220,10 @@ class PhotoUiApp final : public action_common::OneUiAppBase,
                                       : Tokens().colors.surface_variant));
     btn.SetTextColor(
         Col(active ? Tokens().colors.on_primary : Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;
@@ -309,6 +313,7 @@ class PhotoUiApp final : public action_common::OneUiAppBase,
       const std::string pid = p.id;
       title_btn.ClickedSignal().Connect(
           this, [this, pid](Dali::Ui::View, Dali::Ui::InputEvent) {
+            action_common::TraceUiClick("photo." + pid);
             model_->ShowPhoto(pid);
             ScheduleRefresh();
           });

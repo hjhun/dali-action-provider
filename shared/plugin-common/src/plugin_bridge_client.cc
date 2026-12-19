@@ -3,6 +3,8 @@
 #include <cstdlib>
 #include <sstream>
 
+#include "action_common/trace_log.h"
+
 #ifdef PLUGIN_COMMON_WITH_TIZEN
 #include <dlog.h>
 #include <rpc-port-internal.h>
@@ -62,6 +64,8 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
                                          const std::string& port_name,
                                          int timeout_ms) {
   if (service_appid.empty()) {
+    action_common::TraceErr("plugin_ipc_err", req.action_name,
+                            "empty_service_appid");
     return PluginResponse::Error("Empty service_appid for plugin IPC bridge");
   }
 #ifdef PLUGIN_COMMON_WITH_TIZEN
@@ -83,6 +87,8 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
   rc = rpc_port_proxy_connect_sync(proxy.handle, service_appid.c_str(),
                                    port_name.c_str());
   if (rc != RPC_PORT_ERROR_NONE) {
+    action_common::TraceErr("plugin_ipc_err", req.action_name,
+                            "connect_failed_rc=" + std::to_string(rc));
     dlog_print(DLOG_ERROR, kLogTag,
                "rpc_port_proxy_connect_sync(%s:%s) failed: %d",
                service_appid.c_str(), port_name.c_str(), rc);
@@ -156,10 +162,15 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
   if (payload_raw != nullptr) {
     if (!ParseJsonValue(payload_raw, resp.payload)) {
       std::free(payload_raw);
+      action_common::TraceErr("plugin_ipc_err", req.action_name,
+                              "invalid_json_payload");
       return PluginResponse::Error("Invalid JSON payload in RPC response");
     }
     std::free(payload_raw);
   }
+  action_common::TraceOk(
+      "plugin_ipc_ok", req.action_name,
+      "svc=" + service_appid + ",ok=" + (resp.success ? "1" : "0"));
   return resp;
 #else
   (void)req;

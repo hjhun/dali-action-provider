@@ -3,12 +3,15 @@
 #ifdef ACTION_COMMON_WITH_DALI
 #include <app_common.h>
 #include <dali-ui-components/public-api/components-ui-config.h>
+#include <dali-ui-foundation/public-api/focus-manager/focus-manager.h>
 #include <dlog.h>
 #include <glib.h>
 
 #include <cstdlib>
 
+#include "action_common/trace_log.h"
 #include "oneui_dali/style_sheet.h"
+#include "oneui_dali/trace_hook.h"
 #endif
 
 namespace action_common {
@@ -53,11 +56,23 @@ OneUiAppBase::OneUiAppBase(int argc, char** argv, std::string package_id,
     : tizen_appfw::DaliApplication(argc, argv),
       package_id_(std::move(package_id)),
       tokens_(oneui_dali::OneUiTokens::ForTheme(theme)),
-      alive_(std::make_shared<std::atomic<bool>>(true)) {}
+      alive_(std::make_shared<std::atomic<bool>>(true)) {
+  SetTraceAppId(package_id_);
+  oneui_dali::SetUiTraceCallback(
+      [](const std::string& event, const std::string& target,
+         const std::string& status, const std::string& detail) {
+        if (status == "err") {
+          TraceErr(event, target, detail);
+        } else {
+          TraceOk(event, target, detail);
+        }
+      });
+}
 
 OneUiAppBase::~OneUiAppBase() {
   alive_->store(false);
   state_watcher_.Stop();
+  oneui_dali::SetUiTraceCallback(nullptr);
 }
 
 void OneUiAppBase::ConfigureOneUi() {
@@ -67,13 +82,17 @@ void OneUiAppBase::ConfigureOneUi() {
 }
 
 bool OneUiAppBase::OnCreate() {
+  SetTraceAppId(package_id_);
   const std::string db_path = ResolveSharedStateDbPath(package_id_);
   if (!state_store_.Open(db_path)) {
+    TraceErr("state_reload_err", "state.db", state_store_.LastError());
     dlog_print(DLOG_ERROR, kLogTag, "Failed to open StateStore at %s: %s",
                db_path.c_str(), state_store_.LastError().c_str());
     return false;
   }
   last_seen_generation_ = state_store_.Generation();
+  TraceOk("state_reload_ok", "state.db",
+          "gen=" + std::to_string(last_seen_generation_));
 
   const std::string db_copy = db_path;
   auto alive = alive_;
@@ -87,6 +106,8 @@ bool OneUiAppBase::OnCreate() {
           const uint64_t current = state_store_.Generation();
           if (current != last_seen_generation_) {
             last_seen_generation_ = current;
+            TraceOk("ui_state_synced", "state.db",
+                    "gen=" + std::to_string(current));
             OnExternalStateChanged();
           }
         },
@@ -95,9 +116,31 @@ bool OneUiAppBase::OnCreate() {
   });
 
   if (!OnUiCreate()) {
+    TraceErr("ui_created", package_id_, "OnUiCreate_failed");
     state_watcher_.Stop();
     return false;
   }
+
+  auto focus_mgr = Dali::Ui::FocusManager::Get();
+  if (focus_mgr) {
+    focus_mgr.FocusChangedSignal().Connect(
+        &focus_tracker_, [](Dali::Ui::View /*prev*/, Dali::Ui::View current) {
+          std::string target = "none";
+          if (current) {
+            Dali::String name =
+                current.GetProperty<Dali::String>(Dali::Actor::Property::NAME);
+            if (!name.Empty()) {
+              target = name.CStr();
+            } else {
+              target = "view";
+            }
+          }
+          TraceOk("ui_focus_changed", target, "");
+        });
+  }
+
+  TraceOk("ui_created", package_id_,
+          "gen=" + std::to_string(last_seen_generation_));
   return true;
 }
 
@@ -105,6 +148,8 @@ void OneUiAppBase::OnTerminate() {
   alive_->store(false);
   state_watcher_.Stop();
   state_store_.Close();
+  TraceOk("ui_terminated", package_id_, "");
+  oneui_dali::SetUiTraceCallback(nullptr);
   tizen_appfw::DaliApplication::OnTerminate();
 }
 

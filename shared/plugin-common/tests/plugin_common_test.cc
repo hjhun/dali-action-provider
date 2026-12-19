@@ -4,6 +4,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "action_common/trace_log.h"
 #include "plugin_common/plugin_abi.h"
 #include "plugin_common/plugin_bridge_client.h"
 
@@ -84,10 +85,17 @@ TEST(PluginAbiTest, NegativeInputsAndExceptionHandling) {
 }
 
 TEST(PluginBridgeClientTest, RejectsEmptyServiceAppId) {
+  std::vector<std::string> events;
+  action_common::SetTraceSink(
+      [&](action_common::TraceLevel, const std::string&,
+          const std::string& line) { events.push_back(line); });
   PluginRequest req;
   req.action_name = "test";
   const PluginResponse resp = InvokeServicePluginBridge("", req);
   EXPECT_FALSE(resp.success);
+  ASSERT_FALSE(events.empty());
+  EXPECT_NE(events.back().find("evt=plugin_ipc_err"), std::string::npos);
+  action_common::ResetTraceSink();
 }
 
 }  // namespace

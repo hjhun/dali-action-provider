@@ -5,6 +5,7 @@ option(ONEUI_DALI_WITH_DALI "Build DALi UI components and stylesheet adapter" ON
 set(ONEUI_DALI_SOURCES
   src/tokens.cc
   src/responsive.cc
+  src/trace_hook.cc
 )
 if(ONEUI_DALI_WITH_DALI)
   list(APPEND ONEUI_DALI_SOURCES

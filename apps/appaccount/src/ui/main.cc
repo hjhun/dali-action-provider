@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/appaccount_model.h"
 #include "oneui_dali/components.h"
 #include "provider/appaccount_fg_provider.h"
@@ -141,6 +142,7 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
         rpc_port::implappaccount::stub::TizenActionAppAccount>();
     tidl_stub_->Listen(std::make_shared<appaccount_domain::AppaccountFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -197,8 +199,10 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
                                       : Tokens().colors.surface_variant));
     btn.SetTextColor(
         Col(active ? Tokens().colors.on_primary : Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;

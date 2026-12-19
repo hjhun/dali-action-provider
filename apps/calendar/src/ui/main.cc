@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/calendar_model.h"
 #include "oneui_dali/components.h"
 #include "provider/calendar_fg_provider.h"
@@ -296,6 +297,7 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
         std::make_unique<rpc_port::implcalendar::stub::TizenActionCalendar>();
     tidl_stub_->Listen(std::make_shared<calendar_domain::CalendarFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -362,8 +364,10 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
                                       : Tokens().colors.surface_variant));
     btn.SetTextColor(
         Col(active ? Tokens().colors.on_primary : Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) {
             on_click();
           }
@@ -439,6 +443,7 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
                                       : Col(Tokens().colors.on_surface))));
       btn.ClickedSignal().Connect(
           this, [this, ymd](Dali::Ui::View, Dali::Ui::InputEvent) {
+            action_common::TraceUiClick("calendar.day." + ymd);
             selected_ymd_ = ymd;
             show_all_month_ = false;
             ScheduleRefresh();

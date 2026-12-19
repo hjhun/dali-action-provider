@@ -59,6 +59,7 @@ class OneUiListItem {
   void SetSubtitle(const std::string& text);
   void SetValueText(const std::string& text);
   void SetSwitchChecked(bool checked);
+  void BindToggleTrace(Dali::ConnectionTrackerInterface* tracker);
 
  private:
   Dali::Ui::View root_;
@@ -67,6 +68,7 @@ class OneUiListItem {
   Dali::Ui::Label value_label_;
   Dali::Ui::Switch toggle_;
   OneUiTokens tokens_;
+  std::string trace_target_;
 };
 
 // One UI pill search bar wrapping InputField.

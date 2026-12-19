@@ -1,4 +1,5 @@
 #include "oneui_dali/components.h"
+#include "oneui_dali/trace_hook.h"
 
 #ifdef ONEUI_DALI_WITH_DALI
 #include <dali-ui-foundation/public-api/layouts/layout-types.h>
@@ -105,6 +106,8 @@ OneUiListItem::OneUiListItem(const OneUiTokens& tokens,
   row.Add(value_label_);
 
   if (opts.with_switch) {
+    trace_target_ =
+        opts.accessibility_id.empty() ? opts.title : opts.accessibility_id;
     toggle_ = Dali::Ui::Switch::New();
     toggle_.SetSelected(opts.switch_checked);
     row.Add(toggle_);
@@ -132,6 +135,18 @@ void OneUiListItem::SetSwitchChecked(bool checked) {
   if (toggle_) {
     toggle_.SetSelected(checked);
   }
+}
+
+void OneUiListItem::BindToggleTrace(Dali::ConnectionTrackerInterface* tracker) {
+  if (!toggle_ || tracker == nullptr) {
+    return;
+  }
+  const std::string target = trace_target_;
+  toggle_.SelectionChangedSignal().Connect(
+      tracker, [target](Dali::Ui::View, bool selected, Dali::Ui::InputEvent) {
+        EmitUiTrace("ui_switch_toggled", target, "ok",
+                    selected ? "selected=true" : "selected=false");
+      });
 }
 
 OneUiSearchBar::OneUiSearchBar(const OneUiTokens& tokens,
@@ -313,18 +328,31 @@ void OneUiScaffold::BindWindowResize(
     std::function<void(const ResponsiveMetrics&)> on_resize) {
   const auto rect = window.GetPositionSize();
   const auto dpi = window.GetDpi();
+  auto emit_resize = [](const ResponsiveMetrics& m) {
+    const std::string bp =
+        m.breakpoint == Breakpoint::kCompact
+            ? "compact"
+            : (m.breakpoint == Breakpoint::kMedium ? "medium" : "expanded");
+    EmitUiTrace("ui_resized", "window", "ok",
+                std::to_string(m.width_px) + "x" + std::to_string(m.height_px) +
+                    "_" + bp);
+  };
+
   tracker_.Update(rect.width, rect.height, static_cast<float>(dpi.GetWidth()));
   ApplyMetrics(tracker_.Current());
+  emit_resize(tracker_.Current());
   if (on_resize) {
     on_resize(tracker_.Current());
   }
 
-  tracker_.SetOnChanged([this, on_resize](const ResponsiveMetrics& m) {
-    ApplyMetrics(m);
-    if (on_resize) {
-      on_resize(m);
-    }
-  });
+  tracker_.SetOnChanged(
+      [this, on_resize, emit_resize](const ResponsiveMetrics& m) {
+        ApplyMetrics(m);
+        emit_resize(m);
+        if (on_resize) {
+          on_resize(m);
+        }
+      });
 
   window.ResizedSignal().Connect(
       this, [this](Dali::Window, Dali::Window::WindowSize new_size) {

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/presentation_model.h"
 #include "oneui_dali/components.h"
 #include "provider/presentation_fg_provider.h"
@@ -97,7 +98,8 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
     tidl_stub_->Listen(
         std::make_shared<presentation_domain::PresentationFgFactory>(
             *model_, [this](const std::string& act) {
-              scaffold_->SetStatusText("Action: " + act);
+              action_common::TraceOk("action_out", act, "source=fg_tidl");
+          scaffold_->SetStatusText("Action: " + act);
               ScheduleRefresh();
             }));
 
@@ -189,6 +191,7 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
         chip.ClickedSignal().Connect(
             this,
             [this, val = item.value](Dali::Ui::View, Dali::Ui::InputEvent) {
+              action_common::TraceUiClick("presentation.chip." + val);
               model_->RecordAction("Chip", val);
               ScheduleRefresh();
             });

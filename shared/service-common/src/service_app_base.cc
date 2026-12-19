@@ -1,6 +1,7 @@
 #include "service_common/service_app_base.h"
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
 #include <app_common.h>
@@ -64,7 +65,9 @@ void CbRegionChanged(app_event_info_h info, void* user_data) {
 }  // namespace
 
 ServiceAppBase::ServiceAppBase(std::string package_id)
-    : package_id_(std::move(package_id)) {}
+    : package_id_(std::move(package_id)) {
+  action_common::SetTraceAppId(package_id_);
+}
 
 ServiceAppBase::~ServiceAppBase() {
   if (state_ == ServiceLifecycleState::kCreated) {
@@ -81,19 +84,28 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
           ? action_common::ResolveSharedStateDbPath(package_id_)
           : db_path_override;
   if (!state_store_.Open(db_path)) {
+    action_common::TraceErr("state_reload_err", "state.db",
+                            state_store_.LastError());
 #ifdef SERVICE_COMMON_WITH_TIZEN
     dlog_print(DLOG_ERROR, kLogTag, "Failed to open StateStore at %s: %s",
                db_path.c_str(), state_store_.LastError().c_str());
 #endif
+    action_common::TraceErr("svc_created", package_id_, "state_open_failed");
     state_ = ServiceLifecycleState::kFailed;
     return false;
   }
+  action_common::TraceOk("state_reload_ok", "state.db",
+                         "gen=" + std::to_string(state_store_.Generation()));
   if (!OnServiceCreate()) {
     state_store_.Close();
+    action_common::TraceErr("svc_created", package_id_,
+                            "OnServiceCreate_failed");
     state_ = ServiceLifecycleState::kFailed;
     return false;
   }
   state_ = ServiceLifecycleState::kCreated;
+  action_common::TraceOk("svc_created", package_id_,
+                         "gen=" + std::to_string(state_store_.Generation()));
   return true;
 }
 

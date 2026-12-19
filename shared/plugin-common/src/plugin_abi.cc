@@ -5,6 +5,7 @@
 #include <sstream>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 
 namespace plugin_common {
 
@@ -89,6 +90,7 @@ std::string SerializePluginResponse(const PluginResponse& response) {
 int ExecutePluginAction(const char* action_model_json, char** result,
                         const PluginDispatchFn& handler) {
   if (result == nullptr) {
+    action_common::TraceWarnErr("action_err", "plugin", "null_result_pointer");
     return -1;
   }
   *result = nullptr;
@@ -96,27 +98,40 @@ int ExecutePluginAction(const char* action_model_json, char** result,
     PluginRequest req;
     std::string parse_err;
     if (!ParsePluginRequest(action_model_json, req, parse_err)) {
+      action_common::TraceWarnErr("action_err", "plugin", parse_err);
       const std::string body =
           SerializePluginResponse(PluginResponse::Error(parse_err));
       *result = strdup(body.c_str());
       return -1;
     }
+    action_common::TraceOk("action_in", req.action_name, "source=plugin");
     if (!handler) {
+      action_common::TraceWarnErr("action_err", req.action_name,
+                                  "no_plugin_handler");
       const std::string body =
           SerializePluginResponse(PluginResponse::Error("No plugin handler"));
       *result = strdup(body.c_str());
       return -1;
     }
     const PluginResponse resp = handler(req);
+    if (resp.success) {
+      action_common::TraceOk("action_out", req.action_name, "source=plugin");
+    } else {
+      action_common::TraceWarnErr(
+          "action_err", req.action_name,
+          resp.reason.empty() ? "handler_error" : resp.reason);
+    }
     const std::string body = SerializePluginResponse(resp);
     *result = strdup(body.c_str());
     return 0;
   } catch (const std::exception& e) {
+    action_common::TraceErr("action_err", "plugin", e.what());
     const std::string body =
         SerializePluginResponse(PluginResponse::Error(e.what()));
     *result = strdup(body.c_str());
     return -1;
   } catch (...) {
+    action_common::TraceErr("action_err", "plugin", "unknown_plugin_error");
     const std::string body =
         SerializePluginResponse(PluginResponse::Error("Unknown plugin error"));
     *result = strdup(body.c_str());

@@ -11,6 +11,7 @@
 #ifdef ACTION_COMMON_WITH_DALI
 #include <appfw/dali_application.h>
 #include <dali/public-api/adaptor-framework/window.h>
+#include <dali/public-api/signals/connection-tracker.h>
 #endif
 
 namespace action_common {
@@ -67,6 +68,7 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
   StateWatcher state_watcher_;
   uint64_t last_seen_generation_ = 0;
   std::shared_ptr<std::atomic<bool>> alive_;
+  Dali::ConnectionTracker focus_tracker_;
 };
 #endif
 

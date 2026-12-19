@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/home_model.h"
 #include "oneui_dali/components.h"
 #include "provider/home_fg_provider.h"
@@ -128,6 +129,7 @@ class HomeUiApp final : public action_common::OneUiAppBase,
     tidl_stub_ = std::make_unique<rpc_port::implhome::stub::TizenActionHome>();
     tidl_stub_->Listen(std::make_shared<home_domain::HomeFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -188,8 +190,10 @@ class HomeUiApp final : public action_common::OneUiAppBase,
       btn.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
       btn.SetBackgroundColor(active ? Hex(PageAccent(p)) : Hex(0x1E293B));
       btn.SetTextColor(Hex(0xFFFFFF));
+      btn.SetProperty(Dali::Actor::Property::NAME, ("home.tab." + p).c_str());
       btn.ClickedSignal().Connect(
           this, [this, p](Dali::Ui::View, Dali::Ui::InputEvent) {
+            action_common::TraceUiTab("home.tab." + p);
             model_->SwitchPage(p);
             ScheduleRefresh();
           });

@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/music_model.h"
 #include "oneui_dali/components.h"
 #include "provider/music_fg_provider.h"
@@ -137,6 +138,7 @@ class MusicUiApp final : public action_common::OneUiAppBase,
         std::make_unique<rpc_port::implmusic::stub::TizenActionMusic>();
     tidl_stub_->Listen(std::make_shared<music_domain::MusicFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -198,8 +200,10 @@ class MusicUiApp final : public action_common::OneUiAppBase,
     btn.SetBackgroundColor(active ? active_bg
                                   : Col(Tokens().colors.surface_variant));
     btn.SetTextColor(active ? Hex(0xFFFFFF) : Col(Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;

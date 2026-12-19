@@ -1,4 +1,5 @@
 #include "action_common/state_store.h"
+#include "action_common/trace_log.h"
 
 #include <fcntl.h>
 #include <poll.h>
@@ -211,9 +212,10 @@ uint64_t StateStore::Generation() const {
 bool StateStore::SetValue(const std::string& key, const std::string& value) {
   if (db_ == nullptr || key.empty()) {
     last_error_ = db_ == nullptr ? "Database is not open" : "Empty key";
+    TraceErr("state_write_err", key.empty() ? "-" : key, last_error_);
     return false;
   }
-  return RunInTransaction([&](StateStore& s) {
+  const bool ok = RunInTransaction([&](StateStore& s) {
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(
             s.db_,
@@ -237,6 +239,12 @@ bool StateStore::SetValue(const std::string& key, const std::string& value) {
     }
     return true;
   });
+  if (ok) {
+    TraceOk("state_write_ok", key, "len=" + std::to_string(value.size()));
+  } else {
+    TraceErr("state_write_err", key, last_error_);
+  }
+  return ok;
 }
 
 std::optional<std::string> StateStore::GetValue(const std::string& key) const {
@@ -266,9 +274,10 @@ std::optional<std::string> StateStore::GetValue(const std::string& key) const {
 bool StateStore::DeleteValue(const std::string& key) {
   if (db_ == nullptr || key.empty()) {
     last_error_ = db_ == nullptr ? "Database is not open" : "Empty key";
+    TraceErr("state_write_err", key.empty() ? "-" : key, last_error_);
     return false;
   }
-  return RunInTransaction([&](StateStore& s) {
+  const bool ok = RunInTransaction([&](StateStore& s) {
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(s.db_, "DELETE FROM kv_store WHERE key = ?1;", -1,
                            &stmt, nullptr) != SQLITE_OK) {
@@ -285,6 +294,12 @@ bool StateStore::DeleteValue(const std::string& key) {
     }
     return true;
   });
+  if (ok) {
+    TraceOk("state_write_ok", key, "op=delete");
+  } else {
+    TraceErr("state_write_err", key, last_error_);
+  }
+  return ok;
 }
 
 // --- StateWatcher ---

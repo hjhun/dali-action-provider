@@ -2,6 +2,7 @@
 
 #include "oneui_dali/responsive.h"
 #include "oneui_dali/tokens.h"
+#include "oneui_dali/trace_hook.h"
 
 namespace oneui_dali {
 namespace {
@@ -78,6 +79,21 @@ TEST(ResponsiveTrackerTest, EmitsOnlyOnChange) {
   EXPECT_TRUE(tracker.Update(720, 1024));
   EXPECT_EQ(calls, 2);
   EXPECT_EQ(last, Breakpoint::kMedium);
+}
+
+TEST(TraceHookTest, DispatchesAndResetsCallback) {
+  std::vector<std::string> seen;
+  SetUiTraceCallback([&](const std::string& event, const std::string& target,
+                         const std::string& status, const std::string& detail) {
+    seen.push_back(event + "|" + target + "|" + status + "|" + detail);
+  });
+  EmitUiTrace("ui_resized", "window", "ok", "1024x768_expanded");
+  ASSERT_EQ(seen.size(), 1u);
+  EXPECT_EQ(seen[0], "ui_resized|window|ok|1024x768_expanded");
+
+  SetUiTraceCallback(nullptr);
+  EmitUiTrace("ui_click", "ignored", "ok", "");
+  EXPECT_EQ(seen.size(), 1u);
 }
 
 }  // namespace

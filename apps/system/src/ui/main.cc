@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/system_model.h"
 #include "oneui_dali/components.h"
 #include "provider/system_fg_provider.h"
@@ -117,6 +118,7 @@ class SystemUiApp final : public action_common::OneUiAppBase,
         std::make_unique<rpc_port::implsystem::stub::TizenActionSystem>();
     tidl_stub_->Listen(std::make_shared<system_domain::SystemFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -178,8 +180,10 @@ class SystemUiApp final : public action_common::OneUiAppBase,
     btn.SetBackgroundColor(active ? Hex(accent)
                                   : Col(Tokens().colors.surface_variant));
     btn.SetTextColor(active ? Hex(0xFFFFFF) : Col(Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;
@@ -376,6 +380,7 @@ class SystemUiApp final : public action_common::OneUiAppBase,
       sw.SelectionChangedSignal().Connect(
           this, [this, id = d.id](Dali::Ui::View, bool selected,
                                   Dali::Ui::InputEvent) {
+            action_common::TraceUiSwitch("system.output." + id, selected);
             if (selected) {
               model_->Unmute(id);
             } else {

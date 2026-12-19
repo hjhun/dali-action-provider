@@ -4,6 +4,8 @@
 #include <exception>
 #include <sstream>
 
+#include "action_common/trace_log.h"
+
 #ifdef SERVICE_COMMON_WITH_TIZEN
 #include <dlog.h>
 #include <rpc-port-internal.h>
@@ -78,6 +80,8 @@ int OnReceived(const char* sender, const char* /*instance*/, rpc_port_h port,
       RPC_PORT_ERROR_NONE) {
     const uid_t my_uid = getuid();
     if (peer_uid != 0 && peer_uid != 301 && peer_uid != my_uid) {
+      action_common::TraceErr("plugin_ipc_err", "bridge",
+                              "unauthorized_uid=" + std::to_string(peer_uid));
       dlog_print(DLOG_WARN, kLogTag,
                  "Rejected plugin bridge caller uid=%u (sender=%s)",
                  static_cast<unsigned>(peer_uid), sender ? sender : "(null)");
@@ -122,12 +126,24 @@ int OnReceived(const char* sender, const char* /*instance*/, rpc_port_h port,
   }
 
   if (!ok) {
+    action_common::TraceErr(
+        "plugin_ipc_err", req.action_name.empty() ? "bridge" : req.action_name,
+        "invalid_request_parcel");
     SendResponseParcel(port, plugin_common::PluginResponse::Error(
                                  "Invalid plugin bridge request parcel"));
     return 0;
   }
 
   const plugin_common::PluginResponse resp = self->Dispatch(req);
+  if (resp.success) {
+    action_common::TraceOk(
+        "plugin_ipc_ok", req.action_name,
+        std::string("role=server,sender=") + (sender ? sender : "null"));
+  } else {
+    action_common::TraceWarnErr(
+        "action_err", req.action_name,
+        resp.reason.empty() ? "handler_error" : resp.reason);
+  }
   dlog_print(DLOG_INFO, kLogTag, "Plugin bridge %s -> ok=%d",
              req.action_name.c_str(), resp.success ? 1 : 0);
   SendResponseParcel(port, resp);

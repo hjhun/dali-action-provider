@@ -16,6 +16,7 @@
 #include <string>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/browser_model.h"
 #include "oneui_dali/components.h"
 #include "provider/browser_fg_provider.h"
@@ -138,6 +139,7 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
         std::make_unique<rpc_port::implbrowser::stub::TizenActionBrowser>();
     tidl_stub_->Listen(std::make_shared<browser_domain::BrowserFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -191,8 +193,10 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
     btn.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
     btn.SetBackgroundColor(active ? active_bg : Hex(0xE8EEF5));
     btn.SetTextColor(active ? active_fg : Hex(0x1E293B));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;

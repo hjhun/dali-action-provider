@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "action_common/trace_log.h"
+
 namespace action_common {
 
 bool AnnotatedViewRegistry::Register(AnnotatedViewEntry entry) {
@@ -46,27 +48,35 @@ void AnnotatedViewRegistry::Clear() {
 }
 
 bool AnnotatedViewRegistry::SetFocused(const std::string& id) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  if (id.empty()) {
-    for (auto& e : entries_) {
-      e.is_focused = false;
+  bool ok = false;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (id.empty()) {
+      for (auto& e : entries_) {
+        e.is_focused = false;
+      }
+      ok = true;
+    } else {
+      auto it =
+          std::find_if(entries_.begin(), entries_.end(),
+                       [&](const AnnotatedViewEntry& e) { return e.id == id; });
+      if (it != entries_.end()) {
+        for (auto& e : entries_) {
+          e.is_focused = (e.id == id);
+        }
+        ok = true;
+      }
     }
-    return true;
   }
-  auto it =
-      std::find_if(entries_.begin(), entries_.end(),
-                   [&](const AnnotatedViewEntry& e) { return e.id == id; });
-  if (it == entries_.end()) {
-    return false;
+  if (ok) {
+    TraceOk("ui_focus_changed", id.empty() ? "none" : id, "source=registry");
   }
-  for (auto& e : entries_) {
-    e.is_focused = (e.id == id);
-  }
-  return true;
+  return ok;
 }
 
 ViewQueryResult AnnotatedViewRegistry::FindById(const std::string& id) const {
   if (id.empty()) {
+    TraceWarnErr("action_err", "View_FindById", "empty_view_id");
     return {false, "View id must not be empty", std::nullopt};
   }
   std::lock_guard<std::mutex> lock(mutex_);
@@ -74,6 +84,7 @@ ViewQueryResult AnnotatedViewRegistry::FindById(const std::string& id) const {
       std::find_if(entries_.begin(), entries_.end(),
                    [&](const AnnotatedViewEntry& e) { return e.id == id; });
   if (it == entries_.end()) {
+    TraceWarnErr("action_err", "View_FindById", "not_found=" + id);
     return {false, "View not found: " + id, std::nullopt};
   }
   return {true, "", *it};

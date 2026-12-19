@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "model/reminder_model.h"
 #include "oneui_dali/components.h"
 #include "provider/reminder_fg_provider.h"
@@ -176,6 +177,7 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
         std::make_unique<rpc_port::implreminder::stub::TizenActionReminder>();
     tidl_stub_->Listen(std::make_shared<reminder_domain::ReminderFgFactory>(
         *model_, [this](const std::string& act) {
+          action_common::TraceOk("action_out", act, "source=fg_tidl");
           scaffold_->SetStatusText("Action: " + act);
           ScheduleRefresh();
         }));
@@ -231,8 +233,10 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
                                       : Tokens().colors.surface_variant));
     btn.SetTextColor(
         Col(active ? Tokens().colors.on_primary : Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) on_click();
         });
     return btn;
@@ -284,6 +288,7 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
                       ("reminder.filter." + f.id).c_str());
       btn.ClickedSignal().Connect(
           this, [this, fid = f.id](Dali::Ui::View, Dali::Ui::InputEvent) {
+            action_common::TraceUiNav("reminder.filter." + fid);
             active_filter_ = fid;
             ScheduleRefresh();
           });
@@ -313,6 +318,7 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
         this,
         [this, id, done](Dali::Ui::View, bool selected, Dali::Ui::InputEvent) {
           if (in_refresh_ || selected == done) return;
+          action_common::TraceUiCheckbox("reminder.item." + id, selected);
           reminder_domain::ReminderPatch p;
           p.id = id;
           p.state = selected ? "Done" : "To-do";

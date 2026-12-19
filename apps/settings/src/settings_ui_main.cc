@@ -20,6 +20,7 @@
 #include "ImplSettings.h"
 #include "ImplView.h"
 #include "action_common/oneui_app_base.h"
+#include "action_common/trace_log.h"
 #include "oneui_dali/components.h"
 #include "settings_store.h"
 
@@ -292,8 +293,10 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
 
     auto scan_btn =
         Dali::Ui::TextButton::New(std::string(Strings().Scan()).c_str());
+    scan_btn.SetProperty(Dali::Actor::Property::NAME, "settings.scan");
     scan_btn.ClickedSignal().Connect(
         this, [this](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick("settings.scan");
           domain_->ScanDevices();
           scaffold_->SetStatusText(L("settings.scan_done",
                                      "Bluetooth scan complete",
@@ -504,6 +507,7 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
       const std::string cat_id = cat.id;
       btn.ClickedSignal().Connect(
           this, [this, cat_id](Dali::Ui::View, Dali::Ui::InputEvent) {
+            action_common::TraceUiNav("settings.nav." + cat_id);
             active_category_ = cat_id;
             domain_->SetActivePage(cat_id == "all" ? "home" : cat_id);
             ScheduleRefresh();
@@ -523,8 +527,10 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
                                       : Tokens().colors.surface_variant));
     btn.SetTextColor(
         Col(active ? Tokens().colors.on_primary : Tokens().colors.on_surface));
+    btn.SetProperty(Dali::Actor::Property::NAME, label.c_str());
     btn.ClickedSignal().Connect(
-        this, [on_click](Dali::Ui::View, Dali::Ui::InputEvent) {
+        this, [on_click, label](Dali::Ui::View, Dali::Ui::InputEvent) {
+          action_common::TraceUiClick(label);
           if (on_click) {
             on_click();
           }
@@ -702,6 +708,7 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
               if (in_refresh_ || selected == expected) {
                 return;
               }
+              action_common::TraceUiSwitch("settings.bt." + addr, selected);
               if (selected) {
                 domain_->ConnectDevice(addr, "multi");
               } else {
@@ -821,6 +828,7 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
               if (in_refresh_ || selected == enabled) {
                 return;
               }
+              action_common::TraceUiSwitch("settings.a11y.zoom", selected);
               domain_->SetMagnificationZoom(selected ? 150 : 100);
               ScheduleRefresh();
             });
@@ -889,6 +897,7 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
               if (in_refresh_ || selected == enabled) {
                 return;
               }
+              action_common::TraceUiSwitch("settings.general.auto_update", selected);
               domain_->SetItemValue("general.auto_update",
                                     selected ? "true" : "false");
               ScheduleRefresh();

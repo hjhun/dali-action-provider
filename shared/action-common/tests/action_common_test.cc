@@ -7,6 +7,7 @@
 
 #include "action_common/annotated_view_registry.h"
 #include "action_common/state_store.h"
+#include "action_common/trace_log.h"
 
 namespace action_common {
 namespace {
@@ -124,6 +125,72 @@ TEST(StateWatcherTest, DetectsExternalWrite) {
   watcher.Stop();
   EXPECT_GT(events.load(), 0);
   std::filesystem::remove_all(dir);
+}
+
+TEST(TraceLogTest, FormatsSanitizesAndCapturesEvents) {
+  struct Captured {
+    TraceLevel level;
+    std::string tag;
+    std::string line;
+  };
+  std::vector<Captured> captured;
+  SetTraceAppId("org.tizen.dali.testapp");
+  SetTraceSink(
+      [&](TraceLevel level, const std::string& tag, const std::string& line) {
+        captured.push_back({level, tag, line});
+      });
+
+  EXPECT_EQ(SanitizeTraceValue("hello world\nnext"), "hello_world_next");
+  EXPECT_EQ(SanitizeTraceValue(""), "-");
+  EXPECT_EQ(
+      FormatTraceLine("ui_click", "org.tizen.dali.settings", "Scan Now", "ok",
+                      "k=v 1"),
+      "evt=ui_click app=org.tizen.dali.settings target=Scan_Now status=ok "
+      "detail=k=v_1");
+
+  TraceUiClick("Scan");
+  TraceUiSwitch("bt.buds", true);
+  TraceUiCheckbox("rem.1", false);
+  TraceUiTab("home.tab.live");
+  TraceUiNav("settings.nav.bluetooth");
+  TraceWarnErr("action_err", "View_FindById", "not_found=missing");
+  TraceErr("state_write_err", "k", "db_closed");
+
+  ASSERT_EQ(captured.size(), 7u);
+  EXPECT_EQ(captured[0].tag, kTraceLogTag);
+  EXPECT_EQ(captured[0].level, TraceLevel::kInfo);
+  EXPECT_NE(captured[0].line.find("evt=ui_click"), std::string::npos);
+  EXPECT_NE(captured[1].line.find("evt=ui_switch_toggled"), std::string::npos);
+  EXPECT_NE(captured[1].line.find("selected=true"), std::string::npos);
+  EXPECT_NE(captured[2].line.find("evt=ui_checkbox_toggled"),
+            std::string::npos);
+  EXPECT_NE(captured[2].line.find("checked=false"), std::string::npos);
+  EXPECT_NE(captured[3].line.find("evt=ui_tab_selected"), std::string::npos);
+  EXPECT_NE(captured[4].line.find("evt=ui_nav_selected"), std::string::npos);
+  EXPECT_EQ(captured[5].level, TraceLevel::kWarn);
+  EXPECT_NE(captured[5].line.find("evt=action_err"), std::string::npos);
+  EXPECT_EQ(captured[6].level, TraceLevel::kError);
+  EXPECT_NE(captured[6].line.find("evt=state_write_err"), std::string::npos);
+
+  // Verify StateStore and AnnotatedViewRegistry emit structured events.
+  captured.clear();
+  AnnotatedViewRegistry reg;
+  EXPECT_FALSE(reg.FindById("missing").success);
+  ASSERT_EQ(captured.size(), 1u);
+  EXPECT_NE(captured[0].line.find("evt=action_err"), std::string::npos);
+
+  captured.clear();
+  StateStore store;
+  EXPECT_FALSE(store.SetValue("k", "v"));  // db closed -> state_write_err
+  ASSERT_EQ(captured.size(), 1u);
+  EXPECT_NE(captured[0].line.find("evt=state_write_err"), std::string::npos);
+
+  ASSERT_TRUE(store.Open(":memory:"));
+  EXPECT_TRUE(store.SetValue("k", "v"));
+  ASSERT_EQ(captured.size(), 2u);
+  EXPECT_NE(captured[1].line.find("evt=state_write_ok"), std::string::npos);
+
+  ResetTraceSink();
 }
 
 }  // namespace

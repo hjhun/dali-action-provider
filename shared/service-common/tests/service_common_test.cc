@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <stdexcept>
 
+#include "action_common/trace_log.h"
 #include "service_common/service_app_base.h"
 
 namespace service_common {
@@ -36,12 +37,25 @@ TEST(ServiceAppBaseTest, LifecycleSuccessAndPersistence) {
   std::filesystem::remove_all(dir);
   const std::string db = (dir / "state.db").string();
 
+  std::vector<std::string> events;
+  action_common::SetTraceSink(
+      [&](action_common::TraceLevel, const std::string&,
+          const std::string& line) { events.push_back(line); });
   DummyService svc(true);
   EXPECT_EQ(svc.State(), ServiceLifecycleState::kIdle);
   ASSERT_TRUE(svc.HandleCreate(db));
   EXPECT_EQ(svc.State(), ServiceLifecycleState::kCreated);
   EXPECT_TRUE(svc.created);
   EXPECT_EQ(svc.Store().GetValue("svc.ready"), "true");
+  bool saw_svc_created = false;
+  for (const auto& line : events) {
+    if (line.find("evt=svc_created") != std::string::npos &&
+        line.find("status=ok") != std::string::npos) {
+      saw_svc_created = true;
+    }
+  }
+  EXPECT_TRUE(saw_svc_created);
+  action_common::ResetTraceSink();
 
   // Duplicate HandleCreate is idempotent.
   EXPECT_TRUE(svc.HandleCreate(db));

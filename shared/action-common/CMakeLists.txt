@@ -9,6 +9,7 @@ find_package(Threads REQUIRED)
 add_library(action-common STATIC
   src/annotated_view_registry.cc
   src/state_store.cc
+  src/trace_log.cc
   src/oneui_app_base.cc
 )
 target_include_directories(action-common PUBLIC
