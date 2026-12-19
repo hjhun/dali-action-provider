@@ -73,22 +73,22 @@ int OnReceived(const char* sender, const char* /*instance*/, rpc_port_h port,
   }
 
   // Only allow trusted system launcher (app_fw=301 / root=0) or same-user
-  // package callers; reject unrelated UIDs.
+  // package callers. Unknown credentials are rejected, not trusted.
   pid_t peer_pid = -1;
   uid_t peer_uid = static_cast<uid_t>(-1);
-  if (rpc_port_get_peer_info(port, &peer_pid, &peer_uid) ==
-      RPC_PORT_ERROR_NONE) {
-    const uid_t my_uid = getuid();
-    if (peer_uid != 0 && peer_uid != 301 && peer_uid != my_uid) {
-      action_common::TraceErr("plugin_ipc_err", "bridge",
-                              "unauthorized_uid=" + std::to_string(peer_uid));
-      dlog_print(DLOG_WARN, kLogTag,
-                 "Rejected plugin bridge caller uid=%u (sender=%s)",
-                 static_cast<unsigned>(peer_uid), sender ? sender : "(null)");
-      SendResponseParcel(port, plugin_common::PluginResponse::Error(
-                                   "Unauthorized plugin bridge caller"));
-      return -1;
-    }
+  const int peer_ret = rpc_port_get_peer_info(port, &peer_pid, &peer_uid);
+  if (!IsTrustedBridgePeer(peer_ret == RPC_PORT_ERROR_NONE, peer_uid,
+                           getuid())) {
+    const std::string why = peer_ret == RPC_PORT_ERROR_NONE
+                                ? "unauthorized_uid=" + std::to_string(peer_uid)
+                                : "peer_info_err=" + std::to_string(peer_ret);
+    action_common::TraceErr("plugin_ipc_err", "bridge", why);
+    dlog_print(DLOG_WARN, kLogTag,
+               "Rejected plugin bridge caller %s (sender=%s)", why.c_str(),
+               sender ? sender : "(null)");
+    SendResponseParcel(port, plugin_common::PluginResponse::Error(
+                                 "Unauthorized plugin bridge caller"));
+    return -1;
   }
 
   rpc_port_parcel_h in = nullptr;
@@ -154,6 +154,12 @@ int OnReceived(const char* sender, const char* /*instance*/, rpc_port_h port,
 #endif
 
 }  // namespace
+
+bool IsTrustedBridgePeer(bool peer_known, unsigned int peer_uid,
+                         unsigned int self_uid) {
+  if (!peer_known) return false;
+  return peer_uid == 0 || peer_uid == 301 || peer_uid == self_uid;
+}
 
 PluginBridgeServer::PluginBridgeServer(plugin_common::PluginDispatchFn handler,
                                        std::string port_name)

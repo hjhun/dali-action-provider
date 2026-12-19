@@ -82,6 +82,17 @@ TEST(ServiceAppBaseTest, CreateFailureClosesStore) {
   std::filesystem::remove_all(dir);
 }
 
+TEST(PluginBridgeServerTest, RejectsCallersWithUnknownCredentials) {
+  constexpr unsigned int kSelf = 5001;
+  EXPECT_TRUE(IsTrustedBridgePeer(true, 0, kSelf));
+  EXPECT_TRUE(IsTrustedBridgePeer(true, 301, kSelf));
+  EXPECT_TRUE(IsTrustedBridgePeer(true, kSelf, kSelf));
+  EXPECT_FALSE(IsTrustedBridgePeer(true, 5002, kSelf));
+  // rpc_port_get_peer_info() failure must not bypass the uid policy.
+  EXPECT_FALSE(IsTrustedBridgePeer(false, 0, kSelf));
+  EXPECT_FALSE(IsTrustedBridgePeer(false, kSelf, kSelf));
+}
+
 TEST(PluginBridgeServerTest, DispatchSuccessAndException) {
   PluginBridgeServer server([](const plugin_common::PluginRequest& req) {
     if (req.action_name == "throw") {

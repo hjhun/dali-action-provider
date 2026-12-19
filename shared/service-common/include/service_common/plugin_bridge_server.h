@@ -13,6 +13,12 @@ namespace service_common {
 
 constexpr const char* kDefaultPluginBridgePort = "dali.plugin.bridge";
 
+// Caller policy for the plugin bridge: root, the app_fw plugin launcher
+// (uid 301) or the package's own uid. peer_known is false when rpc-port could
+// not report the caller credentials.
+bool IsTrustedBridgePeer(bool peer_known, unsigned int peer_uid,
+                         unsigned int self_uid);
+
 // Package-owned RPC-port server hosted inside <service-application> to serve
 // bundled plugin .so requests without relaxing SMACK/DAC isolation.
 class PluginBridgeServer {
