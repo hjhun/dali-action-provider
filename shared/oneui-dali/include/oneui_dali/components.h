@@ -85,6 +85,25 @@ class OneUiSearchBar {
   Dali::Ui::InputField field_;
 };
 
+// High-contrast media meter: an opaque track with a weighted fill. Built from
+// StackLayouts so the fill stays visible on dark cards, and SetRatio() updates
+// the fill in place instead of rebuilding the card.
+class OneUiMeterBar {
+ public:
+  OneUiMeterBar(float ratio, const MeterPalette& palette,
+                float thickness_dp = 8.0f);
+
+  Dali::Ui::View Root() const { return track_; }
+  float Ratio() const { return ratio_; }
+  void SetRatio(float ratio);
+
+ private:
+  Dali::Ui::StackLayout track_;
+  Dali::Ui::StackLayout fill_;
+  Dali::Ui::StackLayout rest_;
+  float ratio_ = 0.0f;
+};
+
 // Centered empty-state placeholder.
 class OneUiEmptyState {
  public:

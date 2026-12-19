@@ -1,6 +1,9 @@
 #include "oneui_dali/tokens.h"
 
+#include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdlib>
 
 namespace oneui_dali {
 namespace {
@@ -19,7 +22,39 @@ bool StartsWithKorean(std::string_view tag) {
          std::tolower(static_cast<unsigned char>(tag[1])) == 'o';
 }
 
+double Linearize(float channel) {
+  const double c = std::clamp(static_cast<double>(channel), 0.0, 1.0);
+  return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+double RelativeLuminance(const RgbaColor& c) {
+  return 0.2126 * Linearize(c.r) + 0.7152 * Linearize(c.g) +
+         0.0722 * Linearize(c.b);
+}
+
 }  // namespace
+
+double ContrastRatio(const RgbaColor& a, const RgbaColor& b) {
+  const double la = RelativeLuminance(a);
+  const double lb = RelativeLuminance(b);
+  return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+float ClampMeterRatio(float ratio) {
+  if (std::isnan(ratio)) return 0.0f;
+  return std::clamp(ratio, 0.0f, 1.0f);
+}
+
+MeterPalette DarkMediaMeterPalette(MeterAccent accent) {
+  const RgbaColor track = Hex(0x1E293B);  // slate-800, opaque on dark cards
+  switch (accent) {
+    case MeterAccent::kSky:
+      return {track, Hex(0x38BDF8)};
+    case MeterAccent::kIndigo:
+    default:
+      return {track, Hex(0xA5B4FC)};
+  }
+}
 
 OneUiTokens OneUiTokens::Light() {
   OneUiTokens t;
@@ -80,6 +115,16 @@ void OneUiStrings::SetLocale(OneUiLocale locale) { locale_ = locale; }
 void OneUiStrings::SetLocaleFromTag(std::string_view language_tag) {
   locale_ =
       StartsWithKorean(language_tag) ? OneUiLocale::kKoKr : OneUiLocale::kEnUs;
+}
+
+void OneUiStrings::SetLocaleFromEnvironment() {
+  for (const char* name : {"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"}) {
+    const char* value = std::getenv(name);
+    if (value != nullptr && value[0] != '\0') {
+      SetLocaleFromTag(value);
+      return;
+    }
+  }
 }
 
 std::string_view OneUiStrings::Lookup(std::string_view /*key*/,

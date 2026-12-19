@@ -1,6 +1,8 @@
 #include "oneui_dali/components.h"
 #include "oneui_dali/trace_hook.h"
 
+#include <algorithm>
+
 #ifdef ONEUI_DALI_WITH_DALI
 #include <dali-ui-foundation/public-api/layouts/layout-types.h>
 #include <dali-ui-foundation/public-api/layouts/stack-layout-params.h>
@@ -22,6 +24,42 @@ using Dali::Ui::WRAP_CONTENT;
 UiColor Col(const RgbaColor& c) { return UiColor(c.r, c.g, c.b, c.a); }
 
 }  // namespace
+
+OneUiMeterBar::OneUiMeterBar(float ratio, const MeterPalette& palette,
+                             float thickness_dp) {
+  const float radius = thickness_dp / 2.0f;
+  track_ = StackLayout::New();
+  track_.SetOrientation(StackOrientation::HORIZONTAL);
+  track_.SetRequestedWidth(MATCH_PARENT);
+  track_.SetRequestedHeight(thickness_dp);
+  track_.SetCornerRadius(radius);
+  track_.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
+  track_.SetBackgroundColor(Col(palette.track));
+
+  fill_ = StackLayout::New();
+  fill_.SetRequestedWidth(0.0f);
+  fill_.SetRequestedHeight(thickness_dp);
+  fill_.SetCornerRadius(radius);
+  fill_.SetCornerRadiusPolicy(CornerRadiusPolicy::ABSOLUTE);
+  fill_.SetBackgroundColor(Col(palette.fill));
+  track_.Add(fill_);
+
+  rest_ = StackLayout::New();
+  rest_.SetRequestedWidth(0.0f);
+  rest_.SetRequestedHeight(thickness_dp);
+  track_.Add(rest_);
+
+  SetRatio(ratio);
+}
+
+void OneUiMeterBar::SetRatio(float ratio) {
+  ratio_ = ClampMeterRatio(ratio);
+  // Weighted children split the track; a zero fill is hidden, not 1px wide.
+  fill_.SetVisible(ratio_ > 0.0f);
+  fill_.SetLayoutParams(StackLayoutParams::New().SetWeight(ratio_));
+  rest_.SetLayoutParams(
+      StackLayoutParams::New().SetWeight(std::max(0.001f, 1.0f - ratio_)));
+}
 
 OneUiCard::OneUiCard(const OneUiTokens& tokens, const std::string& header_title)
     : tokens_(tokens) {

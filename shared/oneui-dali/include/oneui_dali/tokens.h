@@ -89,6 +89,25 @@ struct OneUiTokens {
   static OneUiTokens ForTheme(OneUiTheme theme);
 };
 
+// WCAG 2.x contrast ratio between two opaque colors, from 1.0 to 21.0.
+double ContrastRatio(const RgbaColor& a, const RgbaColor& b);
+
+// Clamps a progress/meter ratio to [0, 1]; NaN maps to 0.
+float ClampMeterRatio(float ratio);
+
+enum class MeterAccent {
+  kIndigo,  // Music
+  kSky,     // Video / casting
+};
+
+// Opaque track + fill colors for media progress on dark cards. The fill keeps
+// at least 4.5:1 contrast against the track (WCAG AA for meaningful UI).
+struct MeterPalette {
+  RgbaColor track;
+  RgbaColor fill;
+};
+MeterPalette DarkMediaMeterPalette(MeterAccent accent);
+
 // Lightweight EN/KO string table (English default, ko_KR supported).
 class OneUiStrings {
  public:
@@ -96,6 +115,9 @@ class OneUiStrings {
 
   void SetLocale(OneUiLocale locale);
   void SetLocaleFromTag(std::string_view language_tag);
+  // Applies the first non-empty POSIX locale variable (LANGUAGE, LC_ALL,
+  // LC_MESSAGES, LANG). Keeps the current locale when none is set.
+  void SetLocaleFromEnvironment();
   OneUiLocale Locale() const { return locale_; }
 
   std::string_view Lookup(std::string_view key, std::string_view en_fallback,
