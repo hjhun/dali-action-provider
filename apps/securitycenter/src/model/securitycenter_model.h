@@ -7,25 +7,43 @@
 
 namespace securitycenter_domain {
 
-struct ActionLogEntry {
-  std::string action_name;
-  std::string detail;
-  std::string updated_at;
+struct AppPermission {
+  std::string app_name;
+  bool camera_allowed = false;
+  bool mic_allowed = false;
 };
 
-// Shared SQLite WAL domain store for SecurityCenter.
+struct OpResult {
+  bool success = false;
+  std::string reason;
+  std::string panel;
+  std::string selected_app;
+};
+
 class SecuritycenterModel {
  public:
   explicit SecuritycenterModel(action_common::StateStore& store);
 
   bool EnsureSeeded();
-  bool RecordAction(const std::string& action_name, const std::string& detail);
+
+  std::string ActivePanel() const;
+  std::string SelectedApp() const;
+  OpResult SetActivePanel(const std::string& panel);
+
+  std::vector<AppPermission> ListPermissions() const;
+  OpResult SetCameraPermission(const std::string& app_name, bool allowed);
+  OpResult SetMicPermission(const std::string& app_name, bool allowed);
+  OpResult HandleAppControl(const std::string& action_name,
+                            const std::string& app_name);
+
+  bool RecordAction(const std::string& action, const std::string& summary);
   std::string LastAction() const;
-  std::string LastDetail() const;
   int ActionCount() const;
-  std::vector<ActionLogEntry> RecentActions(int limit = 10) const;
 
  private:
+  bool InitTables();
+  bool UpsertPermission(const AppPermission& p);
+
   action_common::StateStore& store_;
 };
 
