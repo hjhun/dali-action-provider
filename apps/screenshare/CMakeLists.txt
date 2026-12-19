@@ -27,3 +27,11 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(dali-screenshare-ui PRIVATE screenshare-domain action-common oneui-dali screenshare-gen-view screenshare-gen-tidl PkgConfig::APP_CONTROL PkgConfig::DLOG)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(screenshare-domain-tests tests/screenshare_model_test.cc)
+  target_link_libraries(screenshare-domain-tests PRIVATE screenshare-domain GTest::gtest_main)
+  target_compile_options(screenshare-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME screenshare-domain-tests COMMAND screenshare-domain-tests)
+endif()
+
