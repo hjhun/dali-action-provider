@@ -148,3 +148,43 @@ python3 scripts/package_rpk.py \
    sdb -s 127.0.0.1:44097 shell "dlogutil -d -v threadtime | grep -E 'DALI_|ONEUI_' | grep -E ' [EF]/'"
    sdb -s 127.0.0.1:44097 shell "rm -f /tmp/*.png /tmp/dlog.txt /tmp/e2e_*.sh"
    ```
+
+---
+
+## 7. 구조화 `dlog` (`DALI_TRACE`) 및 Aurum UI 자동화 검증
+
+### 7.1 `scripts/verify_dlog.py` (로그 시퀀스·장애 검증기)
+`dlogutil -v threadtime` 출력에서 `DALI_TRACE` 구조화 이벤트(`evt=<event> app=<pkgid> target=<target> status=<ok|err> detail=<kv>`)를 파싱하고, 크래시(`SIGSEGV`/`SIGABRT`/`backtrace`), `DALI_*`/`ONEUI_*` 예상 외 `E`/`F` 로그, 금지 이벤트(`state_write_err`/`plugin_ipc_err`/`action_err`)를 검사합니다.
+
+```bash
+# 단위 테스트 실행
+python3 -m unittest discover -s scripts/tests -v
+
+# 정상 경로(happy) 시퀀스 검증
+python3 scripts/verify_dlog.py /path/to/settings_dlog.txt \
+  --app org.tizen.dali.settings \
+  --expect ui_created,ui_nav_selected,state_write_ok
+
+# 부정/장애 주입(negative) 검증 (action_err:err 발행 + 크래시 0건)
+python3 scripts/verify_dlog.py /path/to/settings_neg_dlog.txt \
+  --app org.tizen.dali.settings \
+  --mode negative \
+  --expect action_err:err
+```
+
+### 7.2 `scripts/verify_aurum_ui.py` (21개 UI 앱 터치·포커스·화면·로그 자동 검증)
+`tizen-aurum-ui-automation`의 `aurum-ui`로 세션 상태(`health`), 접근성 트리(`tree`), 원본 해상도 캡처(`takeScreenshot`)를 수행하며, 실제 클릭·`Tab` 포커스·`StateStore` `generation` 확인·`Common_View` 조회·`verify_dlog.py` 검증을 일괄 실행합니다.
+
+```bash
+python3 scripts/verify_aurum_ui.py \
+  --serial 127.0.0.1:44097 \
+  --input-backend auto \
+  --apps all \
+  --out-dir /path/to/aurum-captures \
+  --logs-dir /path/to/aurum-logs \
+  --report-json /path/to/aurum-report.json
+```
+
+- `--input-backend auto`(기본): 타깃 커널에 `/dev/uinput`이 없으면(예: `tizen-ornn` `6.12.80-tizen-qemu`) Aurum `click`/`key`의 `status=2`(`ensureInputGenerator: -12`) 사유를 기록하고 게스트 Virtio Tablet(`/dev/input/event1`)·Keyboard(`/dev/input/event0`) evdev 입력으로 자동 전환합니다.
+- `--skip-trace-sequence`: 재설치 전 환경에서 크래시/`E`/`F`/화면/상태 검증만 수행할 때 사용합니다.
+- 실행 종료 시 타깃 `/tmp/*.png`, `/tmp/dlog*.txt` 및 SDB 포트 포워드를 자동 정리합니다.

@@ -15,7 +15,8 @@ Wave 0부터 Wave 5까지 **총 25개 패키지(TPK 22개 + 독립 Plugin RPK 3�
 | Plugin (`.so`) | **67** | TPK 동봉 `53`개 + 독립 RPK `14`개 (`dali.plugin.bridge` IPC 연동) |
 | `appControl` | **7** | `Settings` `1`개 + `SecurityCenter` `6`개 |
 | `Common_View` 3종 | **63** | `21`개 UI 앱 × `3`종 (`context` 제외) |
-| 단위 테스트 (GTest) | **29개 스위트 / 52 PASS** | 컴파일러 `-std=c++17 -Wall -Wextra -Werror` (경고 0건) |
+| 단위 테스트 (GTest) | **29개 스위트 / 54 PASS** | 컴파일러 `-std=c++17 -Wall -Wextra -Werror` (경고 0건) |
+| 구조화 로그 검증기 | **`verify_dlog.py` 6/6 PASS** | `DALI_TRACE` 시퀀스·크래시·예상 외 `E`/`F`·negative 검증 |
 
 ---
 
@@ -105,4 +106,5 @@ sdb -s 127.0.0.1:44097 install /path/to/<pkg>.tpk
   - [전체 25개 패키지·액션 카탈로그](docs/apps-catalog.md)
 - **검증 보고서**:
   - [최종 전수 검증 요약 (Wave 0~5)](verification/final-summary.md)
+  - [Aurum UI 자동화 및 구조화 `dlog` 검증 보고서](verification/aurum-ui-and-log-verification.md)
   - [Wave 0 검증 보고서](verification/wave0.md) · [Wave 1](verification/wave1.md) · [Wave 2](verification/wave2.md) · [Wave 3](verification/wave3.md) · [Wave 4](verification/wave4.md) · [Wave 5](verification/wave5.md)

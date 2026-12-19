@@ -16,7 +16,8 @@
 | Plugin `.so` 구현 | 67개 (TPK 53 + RPK 14) | **67/67 구현** (`dali.plugin.bridge` + 독립 RPK 3종 실기 E2E) | **PASS** |
 | `appControl` 구현 | 7개 (`Settings` 1 + `SecurityCenter` 6) | **7/7 구현** (`SecurityCenter` 6종 `launch_app` 실기 확인) | **PASS** |
 | `Common_View` 3종 | 21 UI 앱 × 3종 = 63건 | **63/63 노출 및 실기 검증** (`context`는 순수 Service 앱) | **PASS** |
-| GTest 단위 테스트 | 전 공통/도메인/플러그인 | **29개 스위트, 52/52 PASS (실패 0건)** | **PASS** |
+| GTest 단위 테스트 | 전 공통/도메인/플러그인 | **29개 스위트, 54/54 PASS (실패 0건)** + `verify_dlog.py` **6/6 PASS** | **PASS** |
+| 구조화 `DALI_TRACE` + Aurum UI 자동화 | 21개 UI 앱 터치/포커스 + 로그 검증 | 코드/빌드/패키징(25/25)·21/21 화면/상태/크래시 0건 완료 (신규 재설치·Aurum 입력 RPC는 환경 차단, [상세](aurum-ui-and-log-verification.md)) | **PARTIAL** |
 | 안정성 · 로그 | 크래시 및 예상 외 E/F 0건 | **전 Wave `SIGSEGV`/`SIGABRT`/예상 외 `E`/`F` 로그 0건** | **PASS** |
 | 한글 전용 문서화 | `README.md`, `docs/`, `verification/` | **한글 전용 문서 완비** | **PASS** |
 
@@ -70,7 +71,8 @@
 
 ## 6. 미검증 항목 및 잔여 한계
 
-- **물리 터치/마우스 클릭 제스처**: 모든 UI 컨트롤의 이벤트 핸들러는 코드 연결 완료 상태이며, 실기 검증은 `action-tool`, `launch_app`, `inotify` 동기화 및 `winfo -dump_screen` 스크린샷 기준입니다.
+- **신규 `DALI_TRACE` TPK 재설치 및 라이브 시퀀스 검증**: 25/25 패키지 빌드(경고 0)·서명·ZIP 무결성 검증 및 GTest **54/54 PASS**를 마쳤으나, 동시 작업 `D1219-1110`이 설치한 `eventsystem-0.1.67`의 소켓 불일치(`/run/esd/rpc/EventSystem`)로 `pkgcmd -i`가 실패해 라이브 `DALI_TRACE` 시퀀스 확인은 차단 상태입니다([aurum-ui-and-log-verification.md](aurum-ui-and-log-verification.md)).
+- **Aurum gRPC 입력 RPC (`click`/`tap`/`move`/`key`)**: `tizen-ornn` 커널(`6.12.80-tizen-qemu`)에 `/dev/uinput`이 없어 `ensureInputGenerator: -12`로 거부됩니다. 이에 따라 실기 21개 앱 클릭·포커스 검증은 게스트 Virtio Tablet/Keyboard evdev 폴백과 Aurum `takeScreenshot` 캡처 조합으로 21/21 PASS를 확인했습니다.
 - **`IoT_ShowMapView`**: `action.seq`상 `deprecated` 상태로 직접 `action-tool` 호출 대신 C++ 구현 및 `iot-domain-tests` GTest로 검증했습니다.
 - **외부 실서비스/하드웨어 연동**: 실제 BT/Wi-Fi 스피커 하드웨어 볼륨, 스토어 다운로드 서버, 물리 전원 제어, 실제 카메라/음성 인식 센서는 시뮬레이션/SQLite WAL 기반 도메인 모델로 대체 검증했습니다.
 - **원격 푸시/Gerrit 업로드**: 요청 범위에 따라 모든 커밋은 로컬 `main` 브랜치에만 스택되어 있습니다.
