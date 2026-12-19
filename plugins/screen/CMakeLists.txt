@@ -1,9 +1,22 @@
 cmake_minimum_required(VERSION 3.16)
 
+add_library(rpk-screen-domain STATIC src/model/screen_analyze_handler.cc)
+target_include_directories(rpk-screen-domain PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(rpk-screen-domain PUBLIC cxx_std_17)
+target_compile_options(rpk-screen-domain PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(rpk-screen-domain PUBLIC plugin-common)
+
 if(BUILD_TIZEN_APPS)
   add_library(rpk-screen-plugin SHARED src/plugin/screen_plugin.cc)
   set_target_properties(rpk-screen-plugin PROPERTIES OUTPUT_NAME "plugin-action-tv-screen" PREFIX "lib" C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden)
   target_compile_options(rpk-screen-plugin PRIVATE -Wall -Wextra -Werror)
-  target_link_libraries(rpk-screen-plugin PRIVATE plugin-common action-common)
+  target_link_libraries(rpk-screen-plugin PRIVATE rpk-screen-domain plugin-common action-common)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(plugin-screen-tests tests/screen_plugin_test.cc)
+  target_link_libraries(plugin-screen-tests PRIVATE rpk-screen-domain GTest::gtest_main)
+  target_compile_options(plugin-screen-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME plugin-screen-tests COMMAND plugin-screen-tests)
 endif()

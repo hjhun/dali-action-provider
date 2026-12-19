@@ -1,9 +1,22 @@
 cmake_minimum_required(VERSION 3.16)
 
+add_library(rpk-app-domain STATIC src/model/app_catalog_handler.cc)
+target_include_directories(rpk-app-domain PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(rpk-app-domain PUBLIC cxx_std_17)
+target_compile_options(rpk-app-domain PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(rpk-app-domain PUBLIC plugin-common)
+
 if(BUILD_TIZEN_APPS)
   add_library(rpk-app-plugin SHARED src/plugin/app_plugin.cc)
   set_target_properties(rpk-app-plugin PROPERTIES OUTPUT_NAME "plugin-action-tv-app" PREFIX "lib" C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden)
   target_compile_options(rpk-app-plugin PRIVATE -Wall -Wextra -Werror)
-  target_link_libraries(rpk-app-plugin PRIVATE plugin-common action-common)
+  target_link_libraries(rpk-app-plugin PRIVATE rpk-app-domain plugin-common action-common)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(plugin-app-tests tests/app_plugin_test.cc)
+  target_link_libraries(plugin-app-tests PRIVATE rpk-app-domain GTest::gtest_main)
+  target_compile_options(plugin-app-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME plugin-app-tests COMMAND plugin-app-tests)
 endif()
