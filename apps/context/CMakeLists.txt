@@ -27,3 +27,13 @@ if(BUILD_TIZEN_APPS)
   target_link_libraries(context-plugin-0 PRIVATE plugin-common action-common)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/tizen-manifest.xml.in ${CMAKE_CURRENT_BINARY_DIR}/tizen-manifest.xml COPYONLY)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(context-domain-tests
+    tests/context_model_test.cc
+    src/plugin/context_plugin_handler.cc
+  )
+  target_link_libraries(context-domain-tests PRIVATE context-domain plugin-common GTest::gtest_main)
+  target_compile_options(context-domain-tests PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME context-domain-tests COMMAND context-domain-tests)
+endif()
