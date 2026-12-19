@@ -23,10 +23,26 @@ class ArtServiceApp final : public service_common::ServiceAppBase {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to seed model");
       return false;
     }
-    stub_ = std::make_unique<rpc_port::implart::stub::TizenActionArt>();
-    stub_->Listen(std::make_shared<art_domain::ArtBgFactory>(*model_));
-    if (!EnablePluginBridge([this](const plugin_common::PluginRequest& req) {
-          return art_domain::HandleArtPluginAction(*model_, req);
+    // TIDL stub runs on the tizen-core IPC worker with its own StateStore.
+    const bool stubs_ok =
+        InstallTidlBindings([](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model =
+              set->Keep(std::make_unique<art_domain::ArtModel>(worker_store));
+          set->Keep(std::make_unique<rpc_port::implart::stub::TizenActionArt>())
+              .Listen(std::make_shared<art_domain::ArtBgFactory>(model));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stub");
+      return false;
+    }
+    if (!EnablePluginBridge([](action_common::StateStore& worker_store) {
+          auto model = std::make_shared<art_domain::ArtModel>(worker_store);
+          return plugin_common::PluginDispatchFn(
+              [model](const plugin_common::PluginRequest& req) {
+                return art_domain::HandleArtPluginAction(*model, req);
+              });
         })) {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to start plugin IPC bridge");
       return false;
@@ -36,13 +52,11 @@ class ArtServiceApp final : public service_common::ServiceAppBase {
   }
 
   void OnServiceTerminate() override {
-    stub_.reset();
     model_.reset();
   }
 
  private:
   std::unique_ptr<art_domain::ArtModel> model_;
-  std::unique_ptr<rpc_port::implart::stub::TizenActionArt> stub_;
 };
 
 }  // namespace

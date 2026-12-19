@@ -23,10 +23,26 @@ class PhotoServiceApp final : public service_common::ServiceAppBase {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to seed model");
       return false;
     }
-    stub_ = std::make_unique<rpc_port::implphoto::stub::TizenActionPhoto>();
-    stub_->Listen(std::make_shared<photo_domain::PhotoBgFactory>(*model_));
-    if (!EnablePluginBridge([this](const plugin_common::PluginRequest& req) {
-          return photo_domain::HandlePhotoPluginAction(*model_, req);
+    // TIDL stub runs on the tizen-core IPC worker with its own StateStore.
+    const bool stubs_ok = InstallTidlBindings([](action_common::StateStore&
+                                                     worker_store) {
+      auto set = std::make_shared<action_common::TidlBindingSet>();
+      auto& model =
+          set->Keep(std::make_unique<photo_domain::PhotoModel>(worker_store));
+      set->Keep(std::make_unique<rpc_port::implphoto::stub::TizenActionPhoto>())
+          .Listen(std::make_shared<photo_domain::PhotoBgFactory>(model));
+      return set;
+    });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stub");
+      return false;
+    }
+    if (!EnablePluginBridge([](action_common::StateStore& worker_store) {
+          auto model = std::make_shared<photo_domain::PhotoModel>(worker_store);
+          return plugin_common::PluginDispatchFn(
+              [model](const plugin_common::PluginRequest& req) {
+                return photo_domain::HandlePhotoPluginAction(*model, req);
+              });
         })) {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to start plugin IPC bridge");
       return false;
@@ -36,13 +52,11 @@ class PhotoServiceApp final : public service_common::ServiceAppBase {
   }
 
   void OnServiceTerminate() override {
-    stub_.reset();
     model_.reset();
   }
 
  private:
   std::unique_ptr<photo_domain::PhotoModel> model_;
-  std::unique_ptr<rpc_port::implphoto::stub::TizenActionPhoto> stub_;
 };
 
 }  // namespace

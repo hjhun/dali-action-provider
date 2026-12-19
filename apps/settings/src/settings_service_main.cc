@@ -197,10 +197,28 @@ class SettingsServiceApp final : public service_common::ServiceAppBase {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to seed SettingsDomainStore");
       return false;
     }
-    settings_stub_ = std::make_unique<SettingsStub>();
-    settings_stub_->Listen(std::make_shared<SettingsBgFactory>(*domain_));
-    if (!EnablePluginBridge([this](const plugin_common::PluginRequest& req) {
-          return settings_domain::HandleSettingsPluginAction(*domain_, req);
+    // TIDL stub runs on the tizen-core IPC worker with its own StateStore.
+    const bool stubs_ok =
+        InstallTidlBindings([](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model =
+              set->Keep(std::make_unique<settings_domain::SettingsDomainStore>(
+                  worker_store));
+          set->Keep(std::make_unique<SettingsStub>())
+              .Listen(std::make_shared<SettingsBgFactory>(model));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stub");
+      return false;
+    }
+    if (!EnablePluginBridge([](action_common::StateStore& worker_store) {
+          auto model = std::make_shared<settings_domain::SettingsDomainStore>(
+              worker_store);
+          return plugin_common::PluginDispatchFn(
+              [model](const plugin_common::PluginRequest& req) {
+                return settings_domain::HandleSettingsPluginAction(*model, req);
+              });
         })) {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to start plugin IPC bridge");
       return false;
@@ -210,13 +228,11 @@ class SettingsServiceApp final : public service_common::ServiceAppBase {
   }
 
   void OnServiceTerminate() override {
-    settings_stub_.reset();
     domain_.reset();
   }
 
  private:
   std::unique_ptr<settings_domain::SettingsDomainStore> domain_;
-  std::unique_ptr<SettingsStub> settings_stub_;
 };
 
 }  // namespace

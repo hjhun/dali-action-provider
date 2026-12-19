@@ -22,21 +22,33 @@ class CalendarServiceApp final : public service_common::ServiceAppBase {
       dlog_print(DLOG_ERROR, kLogTag, "Failed to seed model");
       return false;
     }
-    stub_ = std::make_unique<rpc_port::implcalendar::stub::TizenActionCalendar>();
-    stub_->Listen(std::make_shared<calendar_domain::CalendarBgFactory>(*model_));
+    // TIDL stub runs on the tizen-core IPC worker with its own StateStore.
+    const bool stubs_ok =
+        InstallTidlBindings([](action_common::StateStore& worker_store) {
+          auto set = std::make_shared<action_common::TidlBindingSet>();
+          auto& model = set->Keep(
+              std::make_unique<calendar_domain::CalendarModel>(worker_store));
+          set->Keep(std::make_unique<
+                        rpc_port::implcalendar::stub::TizenActionCalendar>())
+              .Listen(
+                  std::make_shared<calendar_domain::CalendarBgFactory>(model));
+          return set;
+        });
+    if (!stubs_ok) {
+      dlog_print(DLOG_ERROR, kLogTag, "Failed to install TIDL stub");
+      return false;
+    }
 
     dlog_print(DLOG_INFO, kLogTag, "%s.service ready", kPkgId);
     return true;
   }
 
   void OnServiceTerminate() override {
-    stub_.reset();
     model_.reset();
   }
 
  private:
   std::unique_ptr<calendar_domain::CalendarModel> model_;
-  std::unique_ptr<rpc_port::implcalendar::stub::TizenActionCalendar> stub_;
 };
 
 }  // namespace

@@ -73,6 +73,7 @@ ServiceAppBase::~ServiceAppBase() {
   if (state_ == ServiceLifecycleState::kCreated) {
     HandleTerminate();
   }
+  ReleaseResources();
 }
 
 bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
@@ -96,8 +97,16 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   }
   action_common::TraceOk("state_reload_ok", "state.db",
                          "gen=" + std::to_string(state_store_.Generation()));
+  if (!ipc_host_.Start(db_path)) {
+    ReleaseResources();
+    action_common::TraceErr("svc_created", package_id_,
+                            "ipc_worker_start_failed");
+    state_ = ServiceLifecycleState::kFailed;
+    return false;
+  }
   if (!OnServiceCreate()) {
-    state_store_.Close();
+    // Release stubs/bridge started before the failure, not only the store.
+    ReleaseResources();
     action_common::TraceErr("svc_created", package_id_,
                             "OnServiceCreate_failed");
     state_ = ServiceLifecycleState::kFailed;
@@ -109,26 +118,45 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   return true;
 }
 
-bool ServiceAppBase::EnablePluginBridge(plugin_common::PluginDispatchFn handler,
-                                        std::string port_name) {
-  plugin_bridge_ = std::make_unique<PluginBridgeServer>(std::move(handler),
-                                                        std::move(port_name));
-  if (!plugin_bridge_->Start()) {
-    plugin_bridge_.reset();
-    return false;
-  }
-  return true;
+bool ServiceAppBase::InstallTidlBindings(
+    const action_common::TidlWorkerHost::Installer& installer) {
+  return ipc_host_.Install(installer);
 }
 
-void ServiceAppBase::DisablePluginBridge() { plugin_bridge_.reset(); }
+bool ServiceAppBase::EnablePluginBridge(PluginHandlerFactory factory,
+                                        std::string port_name) {
+  if (!factory) {
+    return false;
+  }
+  const bool ok =
+      ipc_host_.Install([&](action_common::StateStore& worker_store)
+                            -> action_common::TidlWorkerHost::Bindings {
+        auto server = std::make_shared<PluginBridgeServer>(
+            factory(worker_store), std::move(port_name));
+        if (!server->Start()) {
+          return nullptr;
+        }
+        return server;
+      });
+  plugin_bridge_enabled_ = plugin_bridge_enabled_ || ok;
+  return ok;
+}
+
+void ServiceAppBase::ReleaseResources() {
+  ipc_host_.Stop();
+  plugin_bridge_enabled_ = false;
+  state_store_.Close();
+}
 
 void ServiceAppBase::HandleTerminate() {
   if (state_ != ServiceLifecycleState::kCreated) {
     return;
   }
+  // Join the IPC worker first so no stub handler runs during teardown.
+  ipc_host_.Stop();
+  plugin_bridge_enabled_ = false;
   OnServiceTerminate();
-  DisablePluginBridge();
-  state_store_.Close();
+  ReleaseResources();
   state_ = ServiceLifecycleState::kTerminated;
 }
 
