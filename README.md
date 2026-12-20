@@ -12,7 +12,7 @@ TIDL Stub은 UI·Service 모두 `tizen-core` 전용 워커 스레드에서 실�
 | 항목 | 수량 | 비고 |
 | :--- | :---: | :--- |
 | 전체 패키지 | **25** | Dual TPK 17개 + UI 전용 TPK 4개 + Service 전용 TPK 1개 + Plugin RPK 3개 |
-| 카탈로그 RPK | **1** | `org.tizen.action-framework.default-actions.w0` (`#366301`) |
+| 카탈로그 RPK | **1** | `org.tizen.action-catalog` (`#366301`) |
 | 도메인 TIDL | **192** | FG `85`개 + BG `107`개 |
 | Plugin (`.so`) | **67** | TPK 동봉 `53`개 + 독립 RPK `14`개 (`dali.plugin.bridge` IPC 연동) |
 | `appControl` | **7** | `Settings` `1`개 + `SecurityCenter` `6`개 |
@@ -43,7 +43,7 @@ TIDL Stub은 UI·Service 모두 `tizen-core` 전용 워커 스레드에서 실�
 
 | Wave | 패키지 ID | 포맷 | 구성 | TIDL (FG/BG) | Plugin | AppCtrl | `Common_View` |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| W0 | `org.tizen.action-framework.default-actions.w0` | RPK | 카탈로그 | — | — | — | — |
+| W0 | `org.tizen.action-catalog` | RPK | 카탈로그 | — | — | — | — |
 | W2 | `org.tizen.settings` | TPK | UI + SVC | 2 / 6 | 13 | 1 | 3 |
 | W2 | `org.tizen.calendar` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
 | W2 | `org.tizen.reminder` | TPK | UI + SVC | 0 / 4 | 0 | 0 | 3 |
@@ -78,7 +78,7 @@ TIDL Stub은 UI·Service 모두 `tizen-core` 전용 워커 스레드에서 실�
 
 ```bash
 # 1. 카탈로그 RPK 패키징
-python3 scripts/package_catalog_rpk.py --output /path/to/default-actions-catalog.rpk
+python3 scripts/package_catalog_rpk.py --output /path/to/org.tizen.action-catalog.rpk
 
 # 2. x86_64 오버레이 sysroot 기반 슈퍼빌드 (-std=c++17 -Wall -Wextra -Werror)
 cmake -S . -B /path/to/build-x86_64 \

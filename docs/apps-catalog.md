@@ -9,7 +9,7 @@
 | 항목 | 수량 | 비고 |
 | :--- | :---: | :--- |
 | 전체 패키지 | **25** | TPK 22개(Dual 17 + UI 전용 4 + Service 전용 1) + Plugin RPK 3개 |
-| 카탈로그 RPK | **1** | `org.tizen.action-framework.default-actions.w0` (`#366301`) |
+| 카탈로그 RPK | **1** | `org.tizen.action-catalog` (`#366301`) |
 | 도메인 TIDL | **192** | FG `85`개 + BG `107`개 |
 | Plugin (`.so`) | **67** | TPK 동봉 `53`개 + 독립 RPK `14`개 |
 | `appControl` | **7** | `Settings` `1`개 + `SecurityCenter` `6`개 |

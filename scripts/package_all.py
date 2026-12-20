@@ -107,7 +107,7 @@ def main() -> int:
             sys.executable,
             str(SCRIPTS / "package_catalog_rpk.py"),
             "--output",
-            str(args.out_dir / "default-actions-catalog.rpk"),
+            str(args.out_dir / "org.tizen.action-catalog.rpk"),
         ] + scratch
         if args.catalog_dir:
             cmd += ["--catalog-dir", str(args.catalog_dir)]

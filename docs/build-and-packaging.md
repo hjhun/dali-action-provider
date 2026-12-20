@@ -111,7 +111,7 @@ python3 scripts/package_all.py \
 ### 5.1 카탈로그 RPK
 ```bash
 python3 scripts/package_catalog_rpk.py \
-  --output /path/to/default-actions-catalog.rpk
+  --output /path/to/org.tizen.action-catalog.rpk
 ```
 
 ### 5.2 앱 TPK (`scripts/package_tpk.py`)

@@ -123,7 +123,7 @@ UI/Service 앱이 없는 `plugin-actions` 3개 카테고리(`App`, `Control`, `S
 
 ## 7. 카탈로그 RPK (`catalog-rpk/`)
 
-`#366301`(`00a7f38`)이 반영된 `default-actions/` 스키마를 저장소 내부 `catalog-rpk/`에서 재현 가능하게 플랫폼 서명 RPK(`org.tizen.action-framework.default-actions.w0`)로 패키징·설치합니다.
+`#366301`(`00a7f38`)이 반영된 `default-actions/` 스키마를 저장소 내부 `catalog-rpk/`에서 재현 가능하게 플랫폼 서명 RPK(`org.tizen.action-catalog`)로 패키징·설치합니다.
 
 ---
 

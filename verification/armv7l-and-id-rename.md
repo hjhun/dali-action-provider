@@ -90,7 +90,7 @@ but package org.tizen.art (appid: org.tizen.art) is partner
 
 | 패키지 ID | 형식 | ELF 수 | 크기(바이트) | SHA-256(앞 16자) |
 | :--- | :---: | :---: | ---: | :--- |
-| `default-actions-catalog` | RPK | 0 | 333,820 | `17b015a3e80306a9` |
+| `org.tizen.action-catalog` | RPK | 0 | 333,820 | `17b015a3e80306a9` |
 | `org.tizen.appaccount` | TPK | 2 | 688,779 | `fbd6edf348f2d301` |
 | `org.tizen.art` | TPK | 3 | 820,720 | `841e2f8645bfa955` |
 | `org.tizen.broadcast` | TPK | 3 | 1,166,502 | `53ecf881a50dbeb8` |

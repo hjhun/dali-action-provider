@@ -57,7 +57,7 @@ def main() -> int:
         default=Path("/home/hjhun/samba/agent/workspace/tizen-action/default-actions"),
     )
     parser.add_argument(
-        "--pkgid", default="org.tizen.action-framework.default-actions.w0"
+        "--pkgid", default="org.tizen.action-catalog"
     )
     parser.add_argument("--version", default="1.13.2")
     parser.add_argument("--res-version", default="2.0.0")

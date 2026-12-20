@@ -12,7 +12,7 @@
 
 | 항목 | 목표 | 달성 결과 | 상태 |
 | :--- | :---: | :---: | :---: |
-| 전체 패키지 빌드·서명·설치 | 25 패키지 + 카탈로그 RPK | **25/25 패키지 + `default-actions.w0` RPK** (`pkgcmd -l` 확인) | **PASS** |
+| 전체 패키지 빌드·서명·설치 | 25 패키지 + 카탈로그 RPK | **25/25 패키지 + `org.tizen.action-catalog` RPK** (`pkgcmd -l` 확인) | **PASS** |
 | 도메인 TIDL 구현 | 192개 (`FG 85` + `BG 107`) | **192/192 구현** (`IoT_ShowMapView` `deprecated` 포함, 활성 191건 실기 E2E) | **PASS** |
 | Plugin `.so` 구현 | 67개 (TPK 53 + RPK 14) | **67/67 구현** (`dali.plugin.bridge` + 독립 RPK 3종 실기 E2E) | **PASS** |
 | `appControl` 구현 | 7개 (`Settings` 1 + `SecurityCenter` 6) | **7/7 구현** (`SecurityCenter` 6종 `launch_app` 실기 확인) | **PASS** |
@@ -57,7 +57,7 @@
 
 - **TPK (22개)**: `appaccount`, `art`, `broadcast`, `browser`, `calendar`, `camera`, `context`(SVC 전용), `gaming`, `health`, `home`(UI 전용), `iot`, `multiview`, `music`, `photo`, `presentation`(UI 전용), `profile`, `reminder`, `screenshare`(UI 전용), `securitycenter`(UI 전용), `settings`, `system`, `video`
 - **Plugin RPK (3개)**: `org.tizen.plugin.app`, `org.tizen.plugin.control`, `org.tizen.plugin.screen`
-- **카탈로그 RPK (2개)**: `org.tizen.action-framework.default-actions`, `org.tizen.action-framework.default-actions.w0`
+- **카탈로그 RPK (2개)**: `org.tizen.action-framework.default-actions`, `org.tizen.action-catalog`
 
 ---
 
