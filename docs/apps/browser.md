@@ -17,9 +17,11 @@ Samsung Internet 탭 스트립, 주소창, 미디어 바, 북마크 및 방문 �
 | **소스 경로** | `apps/browser/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.browser.tpk` · `packages/armv7l/org.tizen.browser.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Browser UI](images/browser.png)
+| 기본 화면 (Samsung Internet) | 세부 화면 — 새 탭 추가 후 (`Button: + Tab`) |
+| :---: | :---: |
+| ![기본 화면 (Samsung Internet)](images/browser.png) | ![세부 화면 — 새 탭 추가 후 (`Button: + Tab`)](images/browser_detail.png) |
 
 ## 3. 제공 액션 목록
 

@@ -17,9 +17,11 @@ Smart View 화면 미러링 및 캐스트 소스 연결을 제공하는 UI 전�
 | **소스 경로** | `apps/screenshare/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.screenshare.tpk` · `packages/armv7l/org.tizen.screenshare.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![ScreenShare UI](images/screenshare.png)
+| 기본 화면 (Smart View) | 세부 화면 — 미러링 모드 선택 (`Mode: Mirroring`) |
+| :---: | :---: |
+| ![기본 화면 (Smart View)](images/screenshare.png) | ![세부 화면 — 미러링 모드 선택 (`Mode: Mirroring`)](images/screenshare_detail.png) |
 
 ## 3. 제공 액션 목록
 

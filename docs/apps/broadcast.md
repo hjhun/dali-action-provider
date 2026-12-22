@@ -17,9 +17,11 @@ Live TV 채널 튜닝, EPG 편성표, PVR 녹화/예약, 선호 채널 관리 �
 | **소스 경로** | `apps/broadcast/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.broadcast.tpk` · `packages/armv7l/org.tizen.broadcast.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Broadcast UI](images/broadcast.png)
+| 기본 화면 (Live TV / EPG) | 세부 화면 — 선호 채널 탭 (`Tab: Favorites`) |
+| :---: | :---: |
+| ![기본 화면 (Live TV / EPG)](images/broadcast.png) | ![세부 화면 — 선호 채널 탭 (`Tab: Favorites`)](images/broadcast_detail.png) |
 
 ## 3. 제공 액션 목록
 

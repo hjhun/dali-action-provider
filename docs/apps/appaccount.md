@@ -17,9 +17,11 @@ Samsung Account 헤더, 4개 프로필 전환 그리드 및 구독 플랜 정보
 | **소스 경로** | `apps/appaccount/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.appaccount.tpk` · `packages/armv7l/org.tizen.appaccount.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![AppAccount UI](images/appaccount.png)
+| 기본 화면 (Samsung Account) | 세부 화면 — Kids 프로필 전환 후 (`Profile: Switch (Kids)`) |
+| :---: | :---: |
+| ![기본 화면 (Samsung Account)](images/appaccount.png) | ![세부 화면 — Kids 프로필 전환 후 (`Profile: Switch (Kids)`)](images/appaccount_detail.png) |
 
 ## 3. 제공 액션 목록
 

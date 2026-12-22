@@ -17,9 +17,11 @@ Gaming Hub, Game Bar(FPS/레이턴시/VRR), 콘솔·클라우드 게임 실행 �
 | **소스 경로** | `apps/gaming/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.gaming.tpk` · `packages/armv7l/org.tizen.gaming.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Gaming UI](images/gaming.png)
+| 기본 화면 (Gaming Hub) | 세부 화면 — FPS 장르 필터 적용 (`Genre: fps`) |
+| :---: | :---: |
+| ![기본 화면 (Gaming Hub)](images/gaming.png) | ![세부 화면 — FPS 장르 필터 적용 (`Genre: fps`)](images/gaming_detail.png) |
 
 ## 3. 제공 액션 목록
 

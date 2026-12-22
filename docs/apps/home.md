@@ -17,9 +17,11 @@ Home / Media / Live / Apps 런처 탭과 빠른 위젯 그리드를 제공하는
 | **소스 경로** | `apps/home/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.home.tpk` · `packages/armv7l/org.tizen.home.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Home UI](images/home.png)
+| 기본 화면 (Home 런처) | 세부 화면 — Live 탭 전환 (`Tab: Live`) |
+| :---: | :---: |
+| ![기본 화면 (Home 런처)](images/home.png) | ![세부 화면 — Live 탭 전환 (`Tab: Live`)](images/home_detail.png) |
 
 ## 3. 제공 액션 목록
 

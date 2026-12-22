@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/presentation/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.presentation.tpk` · `packages/armv7l/org.tizen.presentation.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Presentation UI](images/presentation.png)
+| 기본 화면 (넛지 카드) | 세부 화면 — 최근 넛지 다시 표시 (`History: Show again`) |
+| :---: | :---: |
+| ![기본 화면 (넛지 카드)](images/presentation.png) | ![세부 화면 — 최근 넛지 다시 표시 (`History: Show again`)](images/presentation_detail.png) |
 
 ## 3. 제공 액션 목록
 

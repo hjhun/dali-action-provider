@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/video/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.video.tpk` · `packages/armv7l/org.tizen.video.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Video UI](images/video.png)
+| 기본 화면 (비디오 홈) | 세부 화면 — 시리즈 탭 (`Tab: Series`) |
+| :---: | :---: |
+| ![기본 화면 (비디오 홈)](images/video.png) | ![세부 화면 — 시리즈 탭 (`Tab: Series`)](images/video_detail.png) |
 
 ## 3. 제공 액션 목록
 

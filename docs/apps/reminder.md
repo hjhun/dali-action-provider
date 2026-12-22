@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/reminder/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.reminder.tpk` · `packages/armv7l/org.tizen.reminder.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Reminder UI](images/reminder.png)
+| 기본 화면 (전체 미리 알림) | 세부 화면 — 오늘 할 일 필터 (`Nav: Today (2)`) |
+| :---: | :---: |
+| ![기본 화면 (전체 미리 알림)](images/reminder.png) | ![세부 화면 — 오늘 할 일 필터 (`Nav: Today (2)`)](images/reminder_detail.png) |
 
 ## 3. 제공 액션 목록
 

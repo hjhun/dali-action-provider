@@ -17,9 +17,11 @@ Master/BT/Wi-Fi/AV Receiver/USB 볼륨 믹서, 고대비 바 미터 및 12개 �
 | **소스 경로** | `apps/system/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.system.tpk` · `packages/armv7l/org.tizen.system.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![System UI](images/system.png)
+| 기본 화면 (오디오 볼륨 믹서) | 세부 화면 — Master 50% 프리셋 적용 (`Master: Preset 50%`) |
+| :---: | :---: |
+| ![기본 화면 (오디오 볼륨 믹서)](images/system.png) | ![세부 화면 — Master 50% 프리셋 적용 (`Master: Preset 50%`)](images/system_detail.png) |
 
 ## 3. 제공 액션 목록
 

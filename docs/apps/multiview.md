@@ -17,9 +17,11 @@ Split/PIP 화면 분할 프리뷰, 사운드 포커스 및 풀스크린 전환�
 | **소스 경로** | `apps/multiview/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.multiview.tpk` · `packages/armv7l/org.tizen.multiview.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![MultiView UI](images/multiview.png)
+| 기본 화면 (MultiView 기본) | 세부 화면 — 2분할 레이아웃 적용 (`Layout: Split 2`) |
+| :---: | :---: |
+| ![기본 화면 (MultiView 기본)](images/multiview.png) | ![세부 화면 — 2분할 레이아웃 적용 (`Layout: Split 2`)](images/multiview_detail.png) |
 
 ## 3. 제공 액션 목록
 

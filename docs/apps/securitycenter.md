@@ -17,9 +17,11 @@ Samsung Knox 보안 상태, 카메라/마이크 권한 변경, EDP/백서/버그
 | **소스 경로** | `apps/securitycenter/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.securitycenter.tpk` · `packages/armv7l/org.tizen.securitycenter.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![SecurityCenter UI](images/securitycenter.png)
+| 기본 화면 (Knox 보안 상태) | 세부 화면 — EDP 상세 탭 (`Tab: EDP`) |
+| :---: | :---: |
+| ![기본 화면 (Knox 보안 상태)](images/securitycenter.png) | ![세부 화면 — EDP 상세 탭 (`Tab: EDP`)](images/securitycenter_detail.png) |
 
 ## 3. 제공 액션 목록
 

@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/photo/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.photo.tpk` · `packages/armv7l/org.tizen.photo.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Photo UI](images/photo.png)
+| 기본 화면 (사진 그리드) | 세부 화면 — 앨범 목록 탭 (`Tab: Albums`) |
+| :---: | :---: |
+| ![기본 화면 (사진 그리드)](images/photo.png) | ![세부 화면 — 앨범 목록 탭 (`Tab: Albums`)](images/photo_detail.png) |
 
 ## 3. 제공 액션 목록
 

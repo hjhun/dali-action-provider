@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/camera/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.camera.tpk` · `packages/armv7l/org.tizen.camera.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Camera UI](images/camera.png)
+| 기본 화면 (뷰파인더 1x) | 세부 화면 — 2x 줌 적용 상태 (`Button: 2x Zoom`) |
+| :---: | :---: |
+| ![기본 화면 (뷰파인더 1x)](images/camera.png) | ![세부 화면 — 2x 줌 적용 상태 (`Button: 2x Zoom`)](images/camera_detail.png) |
 
 ## 3. 제공 액션 목록
 

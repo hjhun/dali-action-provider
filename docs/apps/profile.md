@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/profile/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.profile.tpk` · `packages/armv7l/org.tizen.profile.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Profile UI](images/profile.png)
+| 기본 화면 (활성 프로필) | 세부 화면 — 프로필 관리 탭 (`Tab: Manage`) |
+| :---: | :---: |
+| ![기본 화면 (활성 프로필)](images/profile.png) | ![세부 화면 — 프로필 관리 탭 (`Tab: Manage`)](images/profile_detail.png) |
 
 ## 3. 제공 액션 목록
 

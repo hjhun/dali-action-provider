@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/music/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.music.tpk` · `packages/armv7l/org.tizen.music.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Music UI](images/music.png)
+| 기본 화면 (음악 플레이어) | 세부 화면 — 플레이리스트 탭 (`Tab: Playlists`) |
+| :---: | :---: |
+| ![기본 화면 (음악 플레이어)](images/music.png) | ![세부 화면 — 플레이리스트 탭 (`Tab: Playlists`)](images/music_detail.png) |
 
 ## 3. 제공 액션 목록
 

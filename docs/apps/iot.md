@@ -17,9 +17,11 @@ SmartThings 위치/방 사이드바, 씬(Scene) 실행 및 6종 스마트 기기
 | **소스 경로** | `apps/iot/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.iot.tpk` · `packages/armv7l/org.tizen.iot.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![IoT (SmartThings) UI](images/iot.png)
+| 기본 화면 (SmartThings 홈) | 세부 화면 — Good Morning 씬 실행 후 (`Scene: Good Morning`) |
+| :---: | :---: |
+| ![기본 화면 (SmartThings 홈)](images/iot.png) | ![세부 화면 — Good Morning 씬 실행 후 (`Scene: Good Morning`)](images/iot_detail.png) |
 
 ## 3. 제공 액션 목록
 

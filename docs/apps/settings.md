@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/settings/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.settings.tpk` · `packages/armv7l/org.tizen.settings.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Settings UI](images/settings.png)
+| 기본 화면 (설정 메인) | 세부 화면 — Sound Output 카테고리 선택 (`Nav: Sound Output`) |
+| :---: | :---: |
+| ![기본 화면 (설정 메인)](images/settings.png) | ![세부 화면 — Sound Output 카테고리 선택 (`Nav: Sound Output`)](images/settings_detail.png) |
 
 ## 3. 제공 액션 목록
 

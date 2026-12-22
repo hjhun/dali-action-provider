@@ -1,6 +1,6 @@
 # 앱별 가이드 및 스크린샷 (25개 패키지)
 
-`dali-action-provider` 스위트에 포함된 **21개 One UI DALi 앱**, **1개 Service 전용 앱(`context`)**, **3개 독립 Plugin RPK**의 개별 가이드 페이지입니다. 각 페이지에서 UI 스크린샷, 제공 액션 목록(TIDL/Plugin/AppControl/`Common_View`), 선언 권한 및 `action-tool` 실행 예시를 확인할 수 있습니다.
+`dali-action-provider` 스위트에 포함된 **21개 One UI DALi 앱**, **1개 Service 전용 앱(`context`)**, **3개 독립 Plugin RPK**의 개별 가이드 페이지입니다. 각 페이지에서 `winfo -dump_screen`으로 캡처한 **기본 화면 + 세부 화면 스크린샷**(총 42장), 제공 액션 목록(TIDL/Plugin/AppControl/`Common_View`), 선언 권한 및 `action-tool` 실행 예시를 확인할 수 있습니다.
 
 > 복합 Action 샘플은 [Composite Actions 가이드](../composite-actions-guide.md), 전체 요약 카탈로그는 [apps-catalog.md](../apps-catalog.md)를 참고하세요.
 

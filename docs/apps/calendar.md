@@ -17,9 +17,11 @@
 | **소스 경로** | `apps/calendar/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.calendar.tpk` · `packages/armv7l/org.tizen.calendar.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Calendar UI](images/calendar.png)
+| 기본 화면 (월간 캘린더) | 세부 화면 — 전체 월간 일정 목록 (`Button: Full Month Agenda`) |
+| :---: | :---: |
+| ![기본 화면 (월간 캘린더)](images/calendar.png) | ![세부 화면 — 전체 월간 일정 목록 (`Button: Full Month Agenda`)](images/calendar_detail.png) |
 
 ## 3. 제공 액션 목록
 

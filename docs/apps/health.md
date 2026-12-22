@@ -17,9 +17,11 @@ ChartView 기반 건강 대시보드와 운동 세션(시작·중지·요약)을
 | **소스 경로** | `apps/health/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.health.tpk` · `packages/armv7l/org.tizen.health.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Health UI](images/health.png)
+| 기본 화면 (건강 대시보드) | 세부 화면 — 운동 세션 시작 상태 (`Button: Start Morning Yoga`) |
+| :---: | :---: |
+| ![기본 화면 (건강 대시보드)](images/health.png) | ![세부 화면 — 운동 세션 시작 상태 (`Button: Start Morning Yoga`)](images/health_detail.png) |
 
 ## 3. 제공 액션 목록
 

@@ -17,9 +17,11 @@ The Frame 아트 스토어 작품 표시, 즐겨찾기, 커스텀 전시 및 아
 | **소스 경로** | `apps/art/` |
 | **사전 빌드 패키지** | `packages/x86_64/org.tizen.art.tpk` · `packages/armv7l/org.tizen.art.tpk` |
 
-## 2. UI 스크린샷
+## 2. UI 스크린샷 (`winfo -dump_screen`)
 
-![Art UI](images/art.png)
+| 기본 화면 (아트 스토어) | 세부 화면 — 즐겨찾기 작품 탭 (`Tab: Favorites`) |
+| :---: | :---: |
+| ![기본 화면 (아트 스토어)](images/art.png) | ![세부 화면 — 즐겨찾기 작품 탭 (`Tab: Favorites`)](images/art_detail.png) |
 
 ## 3. 제공 액션 목록
 
