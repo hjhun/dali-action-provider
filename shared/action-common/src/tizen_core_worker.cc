@@ -34,7 +34,9 @@ void RunContained(const TizenCoreWorker::Job& job, const std::string& name,
 
 class TizenCoreWorker::Impl {
  public:
-  explicit Impl(std::string name) : name_(std::move(name)) {}
+  Impl(std::string name, size_t max_queue_size)
+      : name_(std::move(name)),
+        max_queue_size_(max_queue_size == 0 ? 1 : max_queue_size) {}
 
   bool Start();
   void Stop(Job last_job);
@@ -57,6 +59,7 @@ class TizenCoreWorker::Impl {
   void EndTask(tizen_core_task_h task);
 
   const std::string name_;
+  const size_t max_queue_size_;
   bool core_initialized_ = false;
 
   mutable std::mutex mutex_;
@@ -250,10 +253,17 @@ bool TizenCoreWorker::Impl::InvokeSync(const Job& job) {
 // A rejected job is destroyed by the caller, without the lock: its captures
 // may call back into this worker.
 bool TizenCoreWorker::Impl::Enqueue(Job job) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  if (!accepting_) return false;
-  PushLocked(std::move(job));
-  return true;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!accepting_) return false;
+    if (queue_.size() < max_queue_size_) {
+      PushLocked(std::move(job));
+      return true;
+    }
+  }
+  TraceErr("tidl_worker_err", name_,
+           "queue_full=" + std::to_string(max_queue_size_));
+  return false;
 }
 
 void TizenCoreWorker::Impl::PushLocked(Job job) {
@@ -282,8 +292,8 @@ void TizenCoreWorker::Impl::DrainQueue() {
   }
 }
 
-TizenCoreWorker::TizenCoreWorker(std::string name)
-    : impl_(std::make_shared<Impl>(std::move(name))) {}
+TizenCoreWorker::TizenCoreWorker(std::string name, size_t max_queue_size)
+    : impl_(std::make_shared<Impl>(std::move(name), max_queue_size)) {}
 
 TizenCoreWorker::~TizenCoreWorker() {
   if (!impl_->IsCurrentThread()) {

@@ -405,6 +405,69 @@ TEST(TizenCoreWorkerTest, ConcurrentPostersAreSerializedOnWorker) {
   EXPECT_EQ(counter, 1000);
 }
 
+TEST(TizenCoreWorkerTest,
+     RejectsJobsWhenQueueIsFullWithoutDeadlockingTraceOrStop) {
+  TizenCoreWorker worker("tidl-bounded", /*max_queue_size=*/2);
+  std::atomic<bool> saw_queue_full{false};
+  std::atomic<bool> trace_reentered{false};
+  SetTraceSink(
+      [&](TraceLevel level, const std::string&, const std::string& line) {
+        if (level == TraceLevel::kError &&
+            line.find("queue_full=2") != std::string::npos) {
+          saw_queue_full = true;
+          // Re-entering worker from trace sink must not self-deadlock.
+          trace_reentered = worker.IsRunning();
+        }
+      });
+
+  ASSERT_TRUE(worker.Start());
+  std::atomic<bool> in_gate{false};
+  ASSERT_TRUE(worker.Post([&] {
+    in_gate = true;
+    // Stay blocked until Stop() flips accepting_ to false so the queue is still
+    // full when Stop() enqueues last_job.
+    WaitUntil([&] { return !worker.IsRunning(); });
+  }));
+  ASSERT_TRUE(WaitUntil([&] { return in_gate.load(); }));
+
+  // Fill the bounded queue (capacity 2) while worker is busy in the gate job.
+  std::atomic<int> accepted_ran{0};
+  ASSERT_TRUE(worker.Post([&] { ++accepted_ran; }));
+  ASSERT_TRUE(worker.Post([&] { ++accepted_ran; }));
+
+  // 3rd queued job must be rejected, and its sole capture destroyed outside the
+  // lock (no temporary DropProbe before Post).
+  std::atomic<bool> rejected_ran{false};
+  std::atomic<bool> dtor_reentered{false};
+  struct DropProbe {
+    TizenCoreWorker* w;
+    std::atomic<bool>* reentered;
+    DropProbe(TizenCoreWorker* worker_ptr, std::atomic<bool>* flag)
+        : w(worker_ptr), reentered(flag) {}
+    ~DropProbe() { *reentered = w->IsRunning(); }
+  };
+  auto probe = std::make_shared<DropProbe>(&worker, &dtor_reentered);
+  const bool accepted_third =
+      worker.Post([p = std::move(probe), &rejected_ran] {
+        (void)p;
+        rejected_ran = true;
+      });
+
+  EXPECT_FALSE(accepted_third);
+  EXPECT_TRUE(saw_queue_full.load());
+  EXPECT_TRUE(trace_reentered.load());
+  EXPECT_TRUE(dtor_reentered.load());
+
+  // Stop() must still enqueue and run last_job even when the queue is full.
+  bool last_ran = false;
+  worker.Stop([&] { last_ran = true; });
+  ResetTraceSink();
+
+  EXPECT_EQ(accepted_ran.load(), 2);
+  EXPECT_FALSE(rejected_ran.load());
+  EXPECT_TRUE(last_ran);
+}
+
 class ReleaseProbe {
  public:
   ReleaseProbe(std::thread::id* released_on, std::vector<int>* release_order,

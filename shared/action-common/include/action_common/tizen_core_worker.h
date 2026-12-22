@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
@@ -25,8 +26,10 @@ namespace action_common {
 class TizenCoreWorker {
  public:
   using Job = std::function<void()>;
+  static constexpr size_t kDefaultMaxQueueSize = 2048;
 
-  explicit TizenCoreWorker(std::string name);
+  explicit TizenCoreWorker(std::string name,
+                           size_t max_queue_size = kDefaultMaxQueueSize);
   ~TizenCoreWorker();
 
   TizenCoreWorker(const TizenCoreWorker&) = delete;
@@ -42,13 +45,14 @@ class TizenCoreWorker {
   std::thread::id ThreadId() const;
   const std::string& Name() const;
 
-  // Queues job on the worker thread. Returns false when not running; the job is
-  // then destroyed without running.
+  // Queues job on the worker thread. Returns false when not running or when
+  // the bounded queue is full; the job is then destroyed without running.
   bool Post(Job job);
 
   // Runs job on the worker thread and waits for it. Runs inline when called
-  // on the worker thread. Returns false when not running, the job threw, or
-  // it was dropped because the worker was destroyed on its own thread.
+  // on the worker thread. Returns false when not running, the bounded queue is
+  // full, the job threw, or it was dropped because the worker was destroyed on
+  // its own thread.
   bool InvokeSync(const Job& job);
 
  private:
