@@ -193,3 +193,45 @@ sdb -s <serial> shell 'action-tool execute --json '\''{"id":2,"params":{"name":"
     - `Enabled=true` (`130` → `160`): 변경 반영 확인
     - `Enabled=false` (`100` → 요청 `180`): `when` 스킵으로 `100` 유지 확인 후 원래 상태 복구
   - 네거티브(`params.appid` 전달): `Composite actions do not accept provider selectors` 거부 확인
+
+### 5.1 실제 `dlogutil` 런타임 실행 로그 (`tizen-ornn`)
+
+`dlogutil -c` 후 `verify_composite.py` 실행 시 수집한 `dlogutil -v threadtime` 트레이스로,
+부모 Composite 요청이 자식 Plugin 런처(`TIZEN_ACTION` / `DALI_TRACE`)와 AppControl UI 앱(`DALI_SETTINGS_UI`)으로
+실제 디스패치·분기되는 동작을 확인할 수 있습니다.
+
+**Sample 1 (`Tv_Tizen.Action.Composite_GetAudioAndZoomStatus`, `execution_id=20`, 35.5 ms):**
+```text
+13:29:47.128 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume
+13:29:47.130 I/DALI_TRACE   (P206184): evt=action_in target=Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume status=ok detail=source=plugin
+13:29:47.139 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.System_GetWifiSpeakerVolume
+13:29:47.140 I/DALI_TRACE   (P206184): evt=action_in target=Tv_Tizen.Action.Plugin.System_GetWifiSpeakerVolume status=ok detail=source=plugin
+13:29:47.149 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom
+13:29:47.151 I/DALI_TRACE   (P206184): evt=action_in target=Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom status=ok detail=source=plugin
+13:29:47.155 I/TIZEN_ACTION (P206219): [action-trace] phase=first_reply action=Tv_Tizen.Action.Composite_GetAudioAndZoomStatus execution_id=20 elapsed_ms=35.464
+```
+
+**Sample 2 (`Tv_Tizen.Action.Composite_OpenNamedPhonePhotos` — `casefold` 일치 250.4 ms vs `no_match` 14.3 ms):**
+```text
+# casefold 일치 (execution_id=30): ListPhoneDevices -> select 매칭 -> OpenPhoneStorage 실행
+13:29:47.484 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices
+13:29:47.721 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.Photo_OpenPhoneStorage
+13:29:47.726 I/TIZEN_ACTION (P206242): [action-trace] phase=first_reply action=Tv_Tizen.Action.Composite_OpenNamedPhonePhotos execution_id=30 elapsed_ms=250.398
+
+# no_match (execution_id=31): ListPhoneDevices만 실행, OpenPhoneStorage 미호출(delivery=not_sent)
+13:29:47.857 I/TIZEN_ACTION (P206184): Run plugin action Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices
+13:29:47.864 I/TIZEN_ACTION (P206253): [action-trace] phase=first_reply action=Tv_Tizen.Action.Composite_OpenNamedPhonePhotos execution_id=31 elapsed_ms=14.307
+```
+
+**Sample 3 (`Tv_Tizen.Action.Composite_ApplyZoomWhenEnabled` — `when=true` 20.2 ms vs `when=false` 스킵):**
+```text
+# when=true (execution_id=41): Plugin 조회 -> 내부 자식 ID(2147483625)로 AppControl 전달 -> UI 반영
+13:29:48.255 I/TIZEN_ACTION   (P206184): Run plugin action Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom
+13:29:48.261 D/TIZEN_ACTION   (P204545): [ExecPolicy] started action=Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom id=2147483625 active=1/5
+13:29:48.264 I/DALI_SETTINGS_UI (P205145): AppControl Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom (percentage=160) -> ok=1
+13:29:48.266 I/TIZEN_ACTION   (P206266): [action-trace] phase=first_reply action=Tv_Tizen.Action.Composite_ApplyZoomWhenEnabled execution_id=41 elapsed_ms=20.223
+
+# when=false: Settings_GetMagnificationZoom만 실행되고 AppControl 호출 없음(스킵)
+13:29:48.830 I/TIZEN_ACTION   (P206184): Run plugin action Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom
+13:29:48.833 I/DALI_TRACE     (P206184): evt=action_in target=Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom status=ok detail=source=plugin
+```
