@@ -21,8 +21,6 @@
 
     <privileges>
         <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
-        <privilege>http://tizen.org/privilege/calendar.read</privilege>
-        <privilege>http://tizen.org/privilege/calendar.write</privilege>
         <privilege>http://tizen.org/privilege/datasharing</privilege>
     </privileges>
 </manifest>

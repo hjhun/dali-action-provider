@@ -1,9 +1,12 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <string>
 
 #include "plugin_common/plugin_abi.h"
+#include "plugin_common/plugin_bridge_limits.h"
+#include "service_common/bridge_peer_verifier.h"
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
 #include <rpc-port.h>
@@ -13,18 +16,16 @@ namespace service_common {
 
 constexpr const char* kDefaultPluginBridgePort = "dali.plugin.bridge";
 
-// Caller policy for the plugin bridge: root, the app_fw plugin launcher
-// (uid 301) or the package's own uid. peer_known is false when rpc-port could
-// not report the caller credentials.
-bool IsTrustedBridgePeer(bool peer_known, unsigned int peer_uid,
-                         unsigned int self_uid);
+using plugin_common::kMaxBridgePayloadBytes;
 
 // Package-owned RPC-port server hosted inside <service-application> to serve
 // bundled plugin .so requests without relaxing SMACK/DAC isolation.
 class PluginBridgeServer {
  public:
-  explicit PluginBridgeServer(plugin_common::PluginDispatchFn handler,
-                              std::string port_name = kDefaultPluginBridgePort);
+  explicit PluginBridgeServer(
+      plugin_common::PluginDispatchFn handler,
+      std::string port_name = kDefaultPluginBridgePort,
+      BridgePeerVerifier verifier = BridgePeerVerifier());
   ~PluginBridgeServer();
 
   PluginBridgeServer(const PluginBridgeServer&) = delete;
@@ -35,13 +36,23 @@ class PluginBridgeServer {
   bool IsRunning() const { return running_; }
   const std::string& PortName() const { return port_name_; }
 
-  // Exposed for unit testing parcel/request dispatch without Tizen rpc-port.
+  // Transport-independent request steps, called by the rpc-port callback and
+  // by unit tests. AuthorizePeer() runs before any payload is read, and
+  // AcceptsParcelSize() before the strings are taken out of the parcel.
+  // rpc-port has received the parcel as a whole by then: only the client can
+  // avoid that, by checking the size before it sends.
+  bool AuthorizePeer(const BridgePeer& peer) const;
+  static bool AcceptsParcelSize(std::size_t unread_bytes);
+  plugin_common::PluginResponse HandlePayload(
+      const std::string& action_name, const std::string& arguments_json,
+      const std::string& caller_json) const;
   plugin_common::PluginResponse Dispatch(
       const plugin_common::PluginRequest& req) const;
 
  private:
   plugin_common::PluginDispatchFn handler_;
   std::string port_name_;
+  BridgePeerVerifier verifier_;
   bool running_ = false;
 #ifdef SERVICE_COMMON_WITH_TIZEN
   rpc_port_stub_h stub_ = nullptr;

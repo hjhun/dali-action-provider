@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Scaffold all remaining 24 DALi One UI Action Provider packages (Wave 1).
+"""DEPRECATED: scaffolded the 24 packages of Wave 1 once.
+
+The packages have been changed by hand since then and share code this script
+does not know (AnnotatedViewProvider, view-gen, ScheduleRefresh, action-core and
+action-ui). Running it overwrites them with the old pattern, so it needs
+--overwrite-packages. Start a new package from a copy of an existing one.
 
 Preserves apps/settings (already implemented and E2E-verified in Wave 0/1).
 Generates modular src/{model,ui,provider,service,plugin}/ directories,
@@ -21,12 +26,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import host_paths
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CATALOG_DIR = Path("/home/hjhun/samba/agent/workspace/tizen-action/default-actions")
-ACTIONC_BIN = Path(
-    "/home/hjhun/samba/agent/workspace/tidl/build/tools/action-toolchain/actionc/actionc"
+CATALOG_DIR = host_paths.default_catalog_dir()
+ACTIONC_BIN = host_paths.from_env(
+    "ACTIONC_BIN",
+    Path.home()
+    / "samba/agent/workspace/tidl/build/tools/action-toolchain/actionc/actionc",
 )
-SCRATCH_DIR = Path("/home/hjhun/samba/agent/tmpdir/T1219-6")
+SCRATCH_DIR = host_paths.from_env("TMPDIR", REPO_ROOT / ".work/scaffold")
 
 COMMON_VIEW_ACTIONS = [
     "Common_Tizen.Action.View_FindById",
@@ -1771,7 +1780,17 @@ def main() -> int:
         type=Path,
         default=SCRATCH_DIR / "packages_plan.json",
     )
+    parser.add_argument(
+        "--overwrite-packages",
+        action="store_true",
+        help="Really replace the packages below apps/ and plugins/",
+    )
     args = parser.parse_args()
+    if not args.overwrite_packages:
+        parser.error(
+            "deprecated: this overwrites apps/, plugins/ and CMakeLists.txt "
+            "with the Wave 1 pattern (see --overwrite-packages)"
+        )
 
     seq = load_action_seq()
     plan: list[dict[str, Any]] = [

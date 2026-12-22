@@ -1,9 +1,7 @@
 #pragma once
 
-#include <condition_variable>
-#include <deque>
 #include <functional>
-#include <mutex>
+#include <memory>
 #include <string>
 #include <thread>
 
@@ -18,8 +16,12 @@ namespace action_common {
 // Thread contract:
 // - Start()/Stop() are called by the owner thread, never from the worker.
 // - Post()/InvokeSync() may be called from any thread. Jobs run in FIFO order.
+// - An accepted job runs exactly once, unless the worker is destroyed on its
+//   own thread. tizen-core can only refuse the start of a worker.
 // - Stop() runs every job queued before it, then quits and joins the task.
 //   Jobs posted after Stop() began are rejected.
+// - Destruction on the worker thread drops the queued jobs and leaves joining
+//   the task to a helper thread, since a thread cannot join itself.
 class TizenCoreWorker {
  public:
   using Job = std::function<void()>;
@@ -31,34 +33,29 @@ class TizenCoreWorker {
   TizenCoreWorker& operator=(const TizenCoreWorker&) = delete;
 
   bool Start();
-  void Stop();
+  // last_job runs on the worker thread after all other jobs. Use it to release
+  // what belongs to that thread: unlike a job of its own, it cannot be refused
+  // or followed by another one. It does not run when the worker is not running.
+  void Stop(Job last_job = {});
   bool IsRunning() const;
   bool IsCurrentThread() const;
   std::thread::id ThreadId() const;
-  const std::string& Name() const { return name_; }
+  const std::string& Name() const;
 
-  // Queues job on the worker thread. Returns false when not running.
+  // Queues job on the worker thread. Returns false when not running; the job is
+  // then destroyed without running.
   bool Post(Job job);
 
   // Runs job on the worker thread and waits for it. Runs inline when called
-  // on the worker thread. Returns false when not running or job threw.
+  // on the worker thread. Returns false when not running, the job threw, or
+  // it was dropped because the worker was destroyed on its own thread.
   bool InvokeSync(const Job& job);
 
  private:
-  static bool OnDrain(void* user_data);
-  bool Enqueue(Job job, bool allow_while_stopping);
-  void DrainQueue();
-
-  std::string name_;
-  void* task_ = nullptr;  // tizen_core_task_h
-  void* core_ = nullptr;  // tizen_core_h
-  bool core_initialized_ = false;
-
-  mutable std::mutex mutex_;
-  std::deque<Job> queue_;
-  bool accepting_ = false;
-  bool drain_scheduled_ = false;
-  std::thread::id thread_id_;
+  class Impl;
+  // Shared with calls in progress and with the helper thread that finishes a
+  // destruction on the worker.
+  std::shared_ptr<Impl> impl_;
 };
 
 }  // namespace action_common

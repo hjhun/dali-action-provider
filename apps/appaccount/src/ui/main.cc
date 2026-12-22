@@ -8,21 +8,19 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/appaccount_model.h"
 #include "oneui_dali/components.h"
 #include "provider/appaccount_fg_provider.h"
-#include "provider/appaccount_view_provider.h"
 
 namespace {
 
@@ -71,12 +69,9 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
  public:
   AppaccountUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~AppaccountUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -141,7 +136,7 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
       auto& model = set->Keep(
           std::make_unique<appaccount_domain::AppaccountModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(std::make_shared<appaccount_domain::AppaccountViewFactory>(
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
               ViewRegistry()));
       set->Keep(std::make_unique<
                     rpc_port::implappaccount::stub::TizenActionAppAccount>())
@@ -164,35 +159,10 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    AppaccountUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -219,7 +189,7 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
     return btn;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !header_slot_ || !profiles_col_ || !plans_col_) return;
     const auto acct = model_->GetAccount();
     const auto profiles = model_->GetProfiles();
@@ -407,43 +377,19 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register(
-        {"appaccount.header",
-         "",
-         "Card",
+    AnnotateView(
+        header_slot_,
+        {"appaccount.header", "Card",
          "Samsung Account profile and subscription header",
-         {24, 96, 976, 120},
-         {24, 96, 976, 120},
-         true,
-         true,
          acct.current_profile ? acct.current_profile->name : "Account",
-         "banner",
-         acct.subscription ? acct.subscription->plan_name : "",
-         ""});
-    ViewRegistry().Register({"appaccount.profiles.grid",
-                             "",
-                             "Grid",
-                             "AppAccount profiles switcher cards",
-                             {24, 232, 430, 320},
-                             {24, 232, 430, 320},
-                             false,
-                             true,
-                             "Profiles",
-                             "grid",
-                             std::to_string(profiles.size()),
-                             ""});
-    ViewRegistry().Register({"appaccount.plans.list",
-                             "",
-                             "List",
-                             "Subscription plans list",
-                             {470, 232, 530, 360},
-                             {470, 232, 530, 360},
-                             false,
-                             true,
-                             "Plans",
-                             "list",
-                             std::to_string(plans.size()),
-                             ""});
+         "banner", acct.subscription ? acct.subscription->plan_name : ""});
+    AnnotateView(profiles_col_,
+                 {"appaccount.profiles.grid", "Grid",
+                  "AppAccount profiles switcher cards", "Profiles", "grid",
+                  std::to_string(profiles.size())});
+    AnnotateView(plans_col_,
+                 {"appaccount.plans.list", "List", "Subscription plans list",
+                  "Plans", "list", std::to_string(plans.size())});
   }
 
   std::unique_ptr<appaccount_domain::AppaccountModel> model_;
@@ -452,8 +398,6 @@ class AppaccountUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout profiles_col_;
   StackLayout plans_col_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

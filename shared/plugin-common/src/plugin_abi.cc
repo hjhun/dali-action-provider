@@ -4,7 +4,6 @@
 #include <exception>
 #include <sstream>
 
-#include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 
 namespace plugin_common {
@@ -87,6 +86,19 @@ std::string SerializePluginResponse(const PluginResponse& response) {
   return Json::writeString(writer, root);
 }
 
+namespace {
+
+// Hands the serialized response to the C caller, which frees it with free().
+// Returns rc, or -1 when there is no memory for the response.
+int ReturnResponse(const PluginResponse& response, int rc, char** result) {
+  *result = strdup(SerializePluginResponse(response).c_str());
+  if (*result != nullptr) return rc;
+  action_common::TraceErr("action_err", "plugin", "result_alloc_failed");
+  return -1;
+}
+
+}  // namespace
+
 int ExecutePluginAction(const char* action_model_json, char** result,
                         const PluginDispatchFn& handler) {
   if (result == nullptr) {
@@ -99,19 +111,14 @@ int ExecutePluginAction(const char* action_model_json, char** result,
     std::string parse_err;
     if (!ParsePluginRequest(action_model_json, req, parse_err)) {
       action_common::TraceWarnErr("action_err", "plugin", parse_err);
-      const std::string body =
-          SerializePluginResponse(PluginResponse::Error(parse_err));
-      *result = strdup(body.c_str());
-      return -1;
+      return ReturnResponse(PluginResponse::Error(parse_err), -1, result);
     }
     action_common::TraceOk("action_in", req.action_name, "source=plugin");
     if (!handler) {
       action_common::TraceWarnErr("action_err", req.action_name,
                                   "no_plugin_handler");
-      const std::string body =
-          SerializePluginResponse(PluginResponse::Error("No plugin handler"));
-      *result = strdup(body.c_str());
-      return -1;
+      return ReturnResponse(PluginResponse::Error("No plugin handler"), -1,
+                            result);
     }
     const PluginResponse resp = handler(req);
     if (resp.success) {
@@ -121,29 +128,15 @@ int ExecutePluginAction(const char* action_model_json, char** result,
           "action_err", req.action_name,
           resp.reason.empty() ? "handler_error" : resp.reason);
     }
-    const std::string body = SerializePluginResponse(resp);
-    *result = strdup(body.c_str());
-    return 0;
+    return ReturnResponse(resp, 0, result);
   } catch (const std::exception& e) {
     action_common::TraceErr("action_err", "plugin", e.what());
-    const std::string body =
-        SerializePluginResponse(PluginResponse::Error(e.what()));
-    *result = strdup(body.c_str());
-    return -1;
+    return ReturnResponse(PluginResponse::Error(e.what()), -1, result);
   } catch (...) {
     action_common::TraceErr("action_err", "plugin", "unknown_plugin_error");
-    const std::string body =
-        SerializePluginResponse(PluginResponse::Error("Unknown plugin error"));
-    *result = strdup(body.c_str());
-    return -1;
+    return ReturnResponse(PluginResponse::Error("Unknown plugin error"), -1,
+                          result);
   }
-}
-
-bool OpenPackageStateStore(action_common::StateStore& store,
-                           const std::string& package_id,
-                           const std::string& db_filename) {
-  return store.Open(
-      action_common::ResolveSharedStateDbPath(package_id, db_filename));
 }
 
 }  // namespace plugin_common

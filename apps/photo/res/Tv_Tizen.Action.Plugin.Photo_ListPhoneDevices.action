@@ -6,6 +6,8 @@
 
   "category": "Tizen.Action.Photo",
 
+  "operation": "read",
+
   "description": "List phones paired via Storage Share with name, MAC and connection state; use it to get device_name or device_mac for OpenPhoneStorage",
 
   "inputSchema": {

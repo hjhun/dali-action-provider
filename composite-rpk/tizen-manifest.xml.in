@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="9.0"
+          package="@COMPOSITE_PKGID@" version="@COMPOSITE_VERSION@" type="rpk"
+          res-type="org.tizen.action.composite-overlay" res-version="@COMPOSITE_RES_VERSION@">
+    <profile name="common"/>
+    <label>Tizen Composite Actions (DALi Provider Samples)</label>
+@ACTION_METADATA@</manifest>

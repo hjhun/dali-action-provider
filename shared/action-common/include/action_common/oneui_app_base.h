@@ -1,27 +1,36 @@
 #pragma once
 
+#include <appfw/dali_application.h>
+#include <dali/public-api/actors/actor.h>
+#include <dali/public-api/adaptor-framework/window.h>
+#include <dali/public-api/signals/connection-tracker.h>
+
+#include <atomic>
 #include <functional>
 #include <memory>
+#include <map>
 #include <string>
 
 #include "action_common/annotated_view_registry.h"
+#include "action_common/coalesced_task.h"
 #include "action_common/state_store.h"
 #include "action_common/tidl_worker_host.h"
 #include "oneui_dali/tokens.h"
 
-#ifdef ACTION_COMMON_WITH_DALI
-#include <appfw/dali_application.h>
-#include <dali/public-api/adaptor-framework/window.h>
-#include <dali/public-api/signals/connection-tracker.h>
-#endif
-
 namespace action_common {
 
-// Helper to resolve the shared TPK data directory path for SQLite WAL storage.
-std::string ResolveSharedStateDbPath(
-    const std::string& package_id, const std::string& db_filename = "state.db");
+// What an app tells about one of its views. Bounds and focus are not part of
+// it: they are read from the actor when an agent asks.
+struct ViewAnnotation {
+  std::string id;
+  std::string type;
+  std::string description;
+  std::string name;
+  std::string role;  // See IsCanonicalViewRole().
+  std::string value;
+  bool is_enabled = true;
+};
 
-#ifdef ACTION_COMMON_WITH_DALI
 // Base class for all DALi One UI Action Provider UI applications.
 // Owns AnnotatedViewRegistry (for Common_Tizen.Action.View_*), SQLite WAL
 // StateStore + StateWatcher (marshaled onto GLib main loop), and One UI theme
@@ -52,13 +61,25 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
 
   virtual bool OnUiCreate() = 0;
   // Invoked on the main thread when another process (Service/Plugin) updates
-  // StateStore WAL.
+  // StateStore WAL. Not invoked for writes through Store(): the app refreshes
+  // itself after its own writes.
   virtual void OnExternalStateChanged() {}
   virtual void OnLocaleUpdated() {}
+  // Shows the current state. May destroy and rebuild any of its views.
+  virtual void RefreshContent() = 0;
+
+  // Calls RefreshContent() from the main loop, once for all requests made
+  // until then, and gives the focus back to the view that had it. May be
+  // called from any thread. Does nothing after OnTerminate().
+  void ScheduleRefresh() { refresh_.Schedule(); }
 
   // Helper to configure dali-ui-components style sheet with One UI tokens.
   // Call before Run().
   void ConfigureOneUi();
+
+  // Annotates the view shown by actor for the Common_View actions. An empty
+  // actor means the view is currently not shown.
+  bool AnnotateView(Dali::Actor actor, ViewAnnotation annotation);
 
   // Creates TIDL stubs (and their worker-side models) on the tizen-core TIDL
   // worker thread so rpc-port requests never run on the DALi main loop. The
@@ -70,19 +91,27 @@ class OneUiAppBase : public tizen_appfw::DaliApplication {
   void PostToUi(std::function<void()> fn);
 
  private:
+  void StartStateWatcher(const std::string& db_path);
+  void OnStateFileChanged();
+  void RefreshKeepingFocus();
+  // Ends worker access to the UI thread, then the worker and the watcher.
+  void StopBackgroundWork();
+
   std::string package_id_;
   oneui_dali::OneUiTokens tokens_;
   oneui_dali::OneUiStrings strings_;
   AnnotatedViewRegistry view_registry_;
   StateStore state_store_;
   StateWatcher state_watcher_;
-  uint64_t last_seen_generation_ = 0;
+  ExternalChangeDetector external_changes_{state_store_};
   std::shared_ptr<std::atomic<bool>> alive_;
-  std::atomic<bool> state_sync_pending_{false};
+  // Coalesces inotify bursts (db + -wal writes) into one generation check.
+  CoalescedTask state_sync_;
+  CoalescedTask refresh_;
+  std::map<std::string, Dali::Actor> annotated_actors_;
   Dali::ConnectionTracker focus_tracker_;
   // Declared last: stopped before the registry/store it serves are destroyed.
   TidlWorkerHost tidl_host_{"tidl-worker"};
 };
-#endif
 
 }  // namespace action_common

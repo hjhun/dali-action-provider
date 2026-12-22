@@ -8,19 +8,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/reminder_model.h"
 #include "oneui_dali/components.h"
 #include "provider/reminder_fg_provider.h"
-#include "provider/reminder_view_provider.h"
 
 namespace {
 
@@ -64,12 +62,9 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
  public:
   ReminderUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~ReminderUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -178,7 +173,7 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
               std::make_unique<reminder_domain::ReminderModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<reminder_domain::ReminderViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implreminder::stub::TizenActionReminder>())
@@ -202,11 +197,6 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Reminder UI");
@@ -216,26 +206,6 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    ReminderUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   Dali::Ui::TextButton MakePillButton(const std::string& label, bool active,
                                       std::function<void()> on_click) {
     auto btn = Dali::Ui::TextButton::New(label.c_str());
@@ -397,7 +367,7 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
     list_card_->AddChild(row);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !list_card_) return;
     in_refresh_ = true;
     BuildSidebar();
@@ -423,42 +393,17 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"reminder.sidebar",
-                             "",
-                             "NavigationRail",
-                             "Reminder filter sidebar",
-                             {24, 96, 220, 620},
-                             {24, 96, 220, 620},
-                             false,
-                             true,
-                             "Filters",
-                             "navigation",
-                             active_filter_,
-                             ""});
-    ViewRegistry().Register({"reminder.search",
-                             "",
-                             "SearchBar",
-                             "Search reminders",
-                             {268, 96, 720, 44},
-                             {268, 96, 720, 44},
-                             false,
-                             true,
-                             "Search",
-                             "searchbox",
-                             search_query_,
-                             ""});
-    ViewRegistry().Register({"reminder.list",
-                             "",
-                             "Card",
-                             "Filtered reminder items",
-                             {268, 220, 720, 480},
-                             {268, 220, 720, 480},
-                             true,
-                             true,
-                             FilterTitle(active_filter_),
-                             "list",
-                             std::to_string(items.size()) + " items",
-                             ""});
+    AnnotateView(
+        scaffold_->NavContainer(),
+        {"reminder.sidebar", "NavigationRail", "Reminder filter sidebar",
+         "Filters", "navigation", active_filter_});
+    AnnotateView(search_bar_->Root(),
+                 {"reminder.search", "SearchBar", "Search reminders", "Search",
+                  "searchbox", search_query_});
+    AnnotateView(list_card_->Root(),
+                 {"reminder.list", "Card", "Filtered reminder items",
+                  FilterTitle(active_filter_), "list",
+                  std::to_string(items.size()) + " items"});
     in_refresh_ = false;
   }
 
@@ -473,8 +418,6 @@ class ReminderUiApp final : public action_common::OneUiAppBase,
   std::string new_priority_ = "medium";
   std::string search_query_;
   bool in_refresh_ = false;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

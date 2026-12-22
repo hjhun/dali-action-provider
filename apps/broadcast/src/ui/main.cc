@@ -8,19 +8,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/broadcast_model.h"
 #include "oneui_dali/components.h"
 #include "provider/broadcast_fg_provider.h"
-#include "provider/broadcast_view_provider.h"
 
 namespace {
 
@@ -59,12 +57,9 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
  public:
   BroadcastUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~BroadcastUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -112,7 +107,7 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
               std::make_unique<broadcast_domain::BroadcastModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<broadcast_domain::BroadcastViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implbroadcast::stub::TizenActionBroadcast>())
@@ -136,11 +131,6 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Broadcast UI");
@@ -150,26 +140,6 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    BroadcastUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -473,7 +443,8 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
       tbtn.SetTextColor(Hex(0xFFFFFF));
       tbtn.ClickedSignal().Connect(
           this, [this, c](Dali::Ui::View, Dali::Ui::InputEvent) {
-            action_common::TraceUiClick("channel." + std::to_string(c.major) + "." + std::to_string(c.minor));
+            action_common::TraceUiClick("channel." + std::to_string(c.major) +
+                                        "." + std::to_string(c.minor));
             model_->TuneChannel(c.major, c.minor, c.name);
             ScheduleRefresh();
           });
@@ -507,7 +478,7 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
     body_container_.Add(sum_card.Root());
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !banner_container_ || !body_container_) return;
     RebuildTabs();
     const auto cur = model_->GetCurrentChannel();
@@ -525,30 +496,16 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"broadcast.now_playing",
-                             "",
-                             "Banner",
-                             "Live TV now playing banner with PVR indicator",
-                             {24, 96, 976, 170},
-                             {24, 96, 976, 170},
-                             true,
-                             true,
-                             cur ? cur->name : "None",
-                             "banner",
-                             pvr.recording ? "recording" : "live",
-                             ""});
-    ViewRegistry().Register({"broadcast.epg.grid",
-                             "",
-                             "Grid",
-                             "Channels, EPG, Favorites, Reservations & Deleted",
-                             {24, 280, 976, 400},
-                             {24, 280, 976, 400},
-                             false,
-                             true,
-                             active_tab_,
-                             "grid",
-                             std::to_string(model_->ListChannels().size()),
-                             ""});
+    AnnotateView(banner_container_,
+                 {"broadcast.now_playing", "Banner",
+                  "Live TV now playing banner with PVR indicator",
+                  cur ? cur->name : "None", "banner",
+                  pvr.recording ? "recording" : "live"});
+    AnnotateView(
+        body_container_,
+        {"broadcast.epg.grid", "Grid",
+         "Channels, EPG, Favorites, Reservations & Deleted", active_tab_,
+         "grid", std::to_string(model_->ListChannels().size())});
   }
 
   std::unique_ptr<broadcast_domain::BroadcastModel> model_;
@@ -557,8 +514,6 @@ class BroadcastUiApp final : public action_common::OneUiAppBase,
   StackLayout banner_container_;
   StackLayout body_container_;
   std::string active_tab_ = "epg";
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

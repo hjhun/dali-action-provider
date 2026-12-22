@@ -11,19 +11,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/health_model.h"
 #include "oneui_dali/components.h"
 #include "provider/health_fg_provider.h"
-#include "provider/health_view_provider.h"
 
 namespace {
 
@@ -59,12 +57,9 @@ class HealthUiApp final : public action_common::OneUiAppBase,
  public:
   HealthUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~HealthUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -170,7 +165,7 @@ class HealthUiApp final : public action_common::OneUiAppBase,
       auto& model =
           set->Keep(std::make_unique<health_domain::HealthModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(std::make_shared<health_domain::HealthViewFactory>(
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
               ViewRegistry()));
       set->Keep(
              std::make_unique<rpc_port::implhealth::stub::TizenActionHealth>())
@@ -193,11 +188,6 @@ class HealthUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Health UI");
@@ -207,26 +197,6 @@ class HealthUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    HealthUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -353,7 +323,7 @@ class HealthUiApp final : public action_common::OneUiAppBase,
     hr_chart_.AddSeries(line_hr);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !workout_card_ || !kpi_row_) return;
     const auto sum = model_->GetSummary();
     const auto active = model_->ActiveWorkout();
@@ -457,42 +427,18 @@ class HealthUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"health.chart.steps",
-                             "",
-                             "ChartView",
-                             "Weekly steps bar chart",
-                             {24, 210, 500, 240},
-                             {24, 210, 500, 240},
-                             false,
-                             true,
-                             "Weekly Steps",
-                             "chart",
-                             std::to_string(sum.steps),
-                             ""});
-    ViewRegistry().Register({"health.chart.hr",
-                             "",
-                             "ChartView",
-                             "Heart rate trend line chart",
-                             {540, 210, 440, 240},
-                             {540, 210, 440, 240},
-                             false,
-                             true,
-                             "Heart Rate",
-                             "chart",
-                             std::to_string(sum.heart_rate.current) + " bpm",
-                             ""});
-    ViewRegistry().Register({"health.workout.card",
-                             "",
-                             "Card",
-                             "Active or preset workout session controls",
-                             {24, 470, 960, 220},
-                             {24, 470, 960, 220},
-                             true,
-                             true,
-                             active ? active->title : "Idle",
-                             "region",
-                             active ? "active" : "idle",
-                             ""});
+    AnnotateView(steps_chart_,
+                 {"health.chart.steps", "ChartView", "Weekly steps bar chart",
+                  "Weekly Steps", "chart", std::to_string(sum.steps)});
+    AnnotateView(hr_chart_,
+                 {"health.chart.hr", "ChartView", "Heart rate trend line chart",
+                  "Heart Rate", "chart",
+                  std::to_string(sum.heart_rate.current) + " bpm"});
+    AnnotateView(workout_card_->Root(),
+                 {"health.workout.card", "Card",
+                  "Active or preset workout session controls",
+                  active ? active->title : "Idle", "region",
+                  active ? "active" : "idle"});
   }
 
   std::unique_ptr<health_domain::HealthModel> model_;
@@ -502,8 +448,6 @@ class HealthUiApp final : public action_common::OneUiAppBase,
   ChartView steps_chart_;
   ChartView hr_chart_;
   std::unique_ptr<oneui_dali::OneUiCard> workout_card_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

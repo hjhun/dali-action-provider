@@ -6,6 +6,8 @@
 
   "category": "Tizen.Action.Photo",
 
+  "operation": "execute",
+
   "description": "Connect a phone or tablet paired via Storage Share (wireless pairing, not USB) and open its stored photos on the TV. Resolves the device by name or MAC; without a specific device it connects when exactly one device is paired, otherwise it opens the Connected Devices panel",
 
   "inputSchema": {

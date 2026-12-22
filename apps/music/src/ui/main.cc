@@ -6,22 +6,20 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstdio>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/music_model.h"
 #include "oneui_dali/components.h"
 #include "provider/music_fg_provider.h"
-#include "provider/music_view_provider.h"
 
 namespace {
 
@@ -67,12 +65,9 @@ class MusicUiApp final : public action_common::OneUiAppBase,
  public:
   MusicUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~MusicUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -136,8 +131,8 @@ class MusicUiApp final : public action_common::OneUiAppBase,
       auto& model =
           set->Keep(std::make_unique<music_domain::MusicModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(
-              std::make_shared<music_domain::MusicViewFactory>(ViewRegistry()));
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+              ViewRegistry()));
       set->Keep(std::make_unique<rpc_port::implmusic::stub::TizenActionMusic>())
           .Listen(std::make_shared<music_domain::MusicFgFactory>(
               model, [this](const std::string& act) {
@@ -158,11 +153,6 @@ class MusicUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Music UI");
@@ -172,26 +162,6 @@ class MusicUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    MusicUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -475,7 +445,7 @@ class MusicUiApp final : public action_common::OneUiAppBase,
     list_col_.Add(qcard.Root());
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !hero_col_ || !list_col_) return;
     RebuildTabs();
     const auto st = model_->GetPlaybackState();
@@ -492,30 +462,15 @@ class MusicUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"music.now_playing",
-                             "",
-                             "Player",
-                             "Now playing card with progress bar and controls",
-                             {24, 96, 420, 400},
-                             {24, 96, 420, 400},
-                             true,
-                             true,
-                             tr ? tr->title : (sn ? sn->name : "None"),
-                             "media",
-                             st.status,
-                             ""});
-    ViewRegistry().Register({"music.list.panel",
-                             "",
-                             "List",
-                             "Queue, playlists, library, and podcasts list",
-                             {460, 96, 540, 520},
-                             {460, 96, 540, 520},
-                             false,
-                             true,
-                             active_tab_,
-                             "list",
-                             std::to_string(model_->GetQueue().size()),
-                             ""});
+    AnnotateView(
+        hero_col_.FindChildByName("music.now_playing"),
+        {"music.now_playing", "Player",
+         "Now playing card with progress bar and controls",
+         tr ? tr->title : (sn ? sn->name : "None"), "media", st.status});
+    AnnotateView(list_col_,
+                 {"music.list.panel", "List",
+                  "Queue, playlists, library, and podcasts list", active_tab_,
+                  "list", std::to_string(model_->GetQueue().size())});
   }
 
   std::unique_ptr<music_domain::MusicModel> model_;
@@ -525,8 +480,6 @@ class MusicUiApp final : public action_common::OneUiAppBase,
   StackLayout hero_col_;
   StackLayout list_col_;
   std::string active_tab_ = "queue";
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

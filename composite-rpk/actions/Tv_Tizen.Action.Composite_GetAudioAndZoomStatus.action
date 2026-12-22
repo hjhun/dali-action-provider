@@ -1,0 +1,88 @@
+{
+  "version": "v2",
+  "type": "composite",
+  "name": "Tv_Tizen.Action.Composite_GetAudioAndZoomStatus",
+  "category": "Tizen.Action.Composite",
+  "description": "Read Bluetooth speaker volume, Wi-Fi speaker volume, and screen magnification zoom status in a single call",
+  "operation": "read",
+  "agentName": "tv_composite_get_audio_and_zoom_status",
+  "keyword": [
+    "audio status",
+    "speaker volume",
+    "zoom status",
+    "magnification",
+    "composite"
+  ],
+  "providerPrivilegeLevel": "public",
+  "requiredPrivileges": [],
+  "requiresConfirmation": false,
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "btLevel": {
+        "type": "integer",
+        "description": "Current Bluetooth speaker volume level"
+      },
+      "btMuted": {
+        "type": "boolean",
+        "description": "Whether the Bluetooth speaker is muted"
+      },
+      "wifiLevel": {
+        "type": "integer",
+        "description": "Current Wi-Fi speaker volume level"
+      },
+      "wifiMuted": {
+        "type": "boolean",
+        "description": "Whether the Wi-Fi speaker is muted"
+      },
+      "zoomLevel": {
+        "type": "string",
+        "description": "Current screen magnification zoom percentage"
+      },
+      "zoomEnabled": {
+        "type": "boolean",
+        "description": "Whether screen magnification is currently enabled"
+      }
+    },
+    "required": [
+      "btLevel",
+      "btMuted",
+      "wifiLevel",
+      "wifiMuted",
+      "zoomLevel"
+    ],
+    "additionalProperties": false
+  },
+  "details": {
+    "steps": [
+      {
+        "id": "bt",
+        "action": "Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume",
+        "arguments": {}
+      },
+      {
+        "id": "wifi",
+        "action": "Tv_Tizen.Action.Plugin.System_GetWifiSpeakerVolume",
+        "arguments": {}
+      },
+      {
+        "id": "zoom",
+        "action": "Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom",
+        "arguments": {}
+      }
+    ],
+    "output": {
+      "btLevel": "{{bt.result.Level}}",
+      "btMuted": "{{bt.result.Muted}}",
+      "wifiLevel": "{{wifi.result.Level}}",
+      "wifiMuted": "{{wifi.result.Muted}}",
+      "zoomLevel": "{{zoom.CurrentZoomLevel}}",
+      "zoomEnabled": "{{zoom.Enabled}}"
+    }
+  }
+}

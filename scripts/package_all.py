@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from package_tpk import package_id
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO_ROOT / "scripts"
 
@@ -21,7 +23,7 @@ SCRIPTS = REPO_ROOT / "scripts"
 def pkgid_of(manifest: Path) -> str:
     import xml.etree.ElementTree as ET
 
-    return ET.parse(manifest).getroot().attrib["package"]
+    return package_id(ET.parse(manifest).getroot())
 
 
 def exec_names(manifest: Path) -> list[str]:
@@ -52,15 +54,25 @@ def main() -> int:
     ap.add_argument("--catalog-dir", type=Path, default=None)
     ap.add_argument(
         "--profile",
-        default="action-provider-test-platform",
-        help="Signing profile for every package (default: platform, which the "
-        "tizen-action parser requires for platform-level actions)",
+        default=None,
+        help="Signing profile for every TPK and plugin RPK (default: each "
+        "package is signed at the lowest level it needs)",
+    )
+    ap.add_argument(
+        "--gcc-bin",
+        type=Path,
+        default=None,
+        help="Directory of the ARM binutils (default: TIZEN_GCC_BIN, then the "
+        "Tizen Studio)",
     )
     ap.add_argument("--only", action="append", default=[], help="app/plugin name")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     scratch = ["--scratch-dir", str(args.scratch_dir)] if args.scratch_dir else []
+    catalog = ["--catalog-dir", str(args.catalog_dir)] if args.catalog_dir else []
+    signing = (["--profile", args.profile] if args.profile else []) + catalog
+    tools = ["--gcc-bin", str(args.gcc_bin)] if args.gcc_bin else []
     n_tpk = n_rpk = 0
 
     for app in sorted(p for p in (REPO_ROOT / "apps").iterdir() if p.is_dir()):
@@ -79,7 +91,7 @@ def main() -> int:
         for so in sorted(bdir.glob("lib*.so")):
             cmd += ["--lib", str(so)]
         cmd += ["--res-dir", str(app / "res"), "--arch", args.arch]
-        cmd += ["--profile", args.profile]
+        cmd += signing + tools
         cmd += ["--output", str(args.out_dir / f"{pkgid_of(manifest)}.tpk")] + scratch
         run(cmd)
         n_tpk += 1
@@ -97,7 +109,7 @@ def main() -> int:
         for so in sorted(manifest.parent.glob("lib*.so")):
             cmd += ["--lib", str(so)]
         cmd += ["--res-dir", str(plug / "res"), "--arch", args.arch]
-        cmd += ["--profile", args.profile]
+        cmd += signing + tools
         cmd += ["--output", str(args.out_dir / f"{pkgid_of(manifest)}.rpk")] + scratch
         run(cmd)
         n_rpk += 1
@@ -108,10 +120,8 @@ def main() -> int:
             str(SCRIPTS / "package_catalog_rpk.py"),
             "--output",
             str(args.out_dir / "org.tizen.action-catalog.rpk"),
-        ] + scratch
-        if args.catalog_dir:
-            cmd += ["--catalog-dir", str(args.catalog_dir)]
-        run(cmd)
+        ]
+        run(cmd + scratch + catalog)
 
     print(
         f"DONE arch={args.arch}: {n_tpk} TPK + {n_rpk} RPK (+ catalog) -> {args.out_dir}"

@@ -1,31 +1,36 @@
 #!/usr/bin/env python3
 """Package and sign a Tizen C++ Dual-App / Single-App TPK cleanly.
 
-Uses Tizen Studio's native-signing tool (Java TizenSigner wrapper) directly on
-the staged bin/, lib/, res/, shared/res/, tizen-manifest.xml layout so native
-executables live strictly under bin/ and plugins under lib/ with zero
-duplication. Credentials are read from existing profiles.xml + isolated
-Secret Service/keystore without ever printing secrets.
+Signs the staged bin/, lib/, res/, shared/res/, tizen-manifest.xml layout
+directly, so native executables live strictly under bin/ and plugins under lib/
+with zero duplication. See signing.py for the certificates and passwords.
 """
 
 import argparse
+import json
 import os
 import re
 import shutil
-import subprocess
-import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, is_zipfile
 
+import host_paths
+from debug_symbols import package_debug_dir, split_stage
+from signing import sign_directory
+
 TIZEN_NS = "{http://tizen.org/ns/packages}"
-KEYSTORE_DIR = Path.home() / "tizen-studio-data/keystore/action-provider-tests"
-PROFILES_XML = Path.home() / "tizen-studio-data/profile/profiles.xml"
-NATIVE_SIGNER = Path.home() / "tizen-studio/tools/ide/bin/native-signing"
-CERT_JS = Path(
-    "/home/hjhun/.codex/plugins/cache/tizen-platform/tizen-sdk-skills/1.4.3/lib/core/certificate.js"
-)
+# One path component: the ID names files and directories of the output.
+PACKAGE_ID = re.compile(r"[0-9A-Za-z_][0-9A-Za-z._-]*")
+
+
+def package_id(manifest: ET.Element) -> str:
+    """Return the package ID of a manifest, or raise ValueError."""
+    value = manifest.get("package", "")
+    if not PACKAGE_ID.fullmatch(value):
+        raise ValueError(f"invalid package ID in the manifest: {value!r}")
+    return value
 
 
 # arch -> (ELF class, e_machine): ELFCLASS32/EM_ARM, ELFCLASS64/EM_X86_64.
@@ -50,97 +55,101 @@ def verify_elf_arch(path: Path, arch: str) -> None:
         )
 
 
-def detect_privilege_level(manifest_bytes: bytes) -> str:
+PRIVILEGE_LEVELS = ("public", "partner", "platform")
+PLATFORM_PRIVILEGES = {
+    "http://tizen.org/privilege/appmanager.kill",
+    "http://tizen.org/privilege/packagemanager.admin",
+    "http://tizen.org/privilege/systemsettings.admin",
+    "http://tizen.org/privilege/keymanager.admin",
+    "http://tizen.org/privilege/volume.set",
+    "http://tizen.org/privilege/display",
+}
+PARTNER_PRIVILEGES = {
+    "http://tizen.org/privilege/bluetooth.admin",
+}
+ACTION_METADATA = "http://tizen.org/metadata/action"
+
+
+def provider_level(action: str, catalog_dir: Path) -> str:
+    """Return the level the catalog demands from a provider of `action`."""
+    path = catalog_dir / "actions" / f"{action}.action"
+    if not path.is_file():
+        raise ValueError(
+            f"{action} is not in the catalog {catalog_dir}: its signing level "
+            "is unknown. Pass --catalog-dir (or set ACTION_CATALOG_DIR) or an "
+            "explicit --profile"
+        )
+    schema = json.loads(path.read_text(encoding="utf-8"))
+    level = schema.get("providerPrivilegeLevel", "public")
+    if level not in PRIVILEGE_LEVELS:
+        raise ValueError(f"{path}: unknown providerPrivilegeLevel {level!r}")
+    return level
+
+
+def detect_privilege_level(manifest_bytes: bytes, catalog_dir: Path) -> str:
+    """Return the lowest signing level at which the package can be installed.
+
+    tizen-action rejects a package signed below the level of an action it
+    provides, or below partner when it asks for background launch.
+    """
     root = ET.fromstring(manifest_bytes)
-    privs = [
-        el.text.strip() for el in root.findall(f".//{TIZEN_NS}privilege") if el.text
-    ]
-    platform_privs = {
-        "http://tizen.org/privilege/appmanager.kill",
-        "http://tizen.org/privilege/packagemanager.admin",
-        "http://tizen.org/privilege/systemsettings.admin",
-        "http://tizen.org/privilege/keymanager.admin",
-        "http://tizen.org/privilege/volume.set",
-        "http://tizen.org/privilege/display",
-    }
-    partner_privs = {
-        "http://tizen.org/privilege/datasharing",
-        "http://tizen.org/privilege/appmanager.launch",
-        "http://tizen.org/privilege/bluetooth.admin",
-    }
-    if any(p in platform_privs for p in privs):
-        return "platform"
-    if any(p in partner_privs for p in privs):
-        return "partner"
-    return "public"
+    levels = ["public"]
+    for el in root.iter(f"{TIZEN_NS}privilege"):
+        privilege = (el.text or "").strip()
+        if privilege in PLATFORM_PRIVILEGES:
+            levels.append("platform")
+        elif privilege in PARTNER_PRIVILEGES:
+            levels.append("partner")
+    for el in root.iter(f"{TIZEN_NS}metadata"):
+        key, value = el.get("key"), el.get("value", "")
+        if key == f"{ACTION_METADATA}/allow-background-launch" and value == "true":
+            levels.append("partner")
+        elif key == f"{ACTION_METADATA}/provider":
+            levels.append(provider_level(value, catalog_dir))
+    return max(levels, key=PRIVILEGE_LEVELS.index)
 
 
-def resolve_distributor_password() -> str:
-    if CERT_JS.is_file():
-        src = CERT_JS.read_text(encoding="utf-8")
-        m = re.search(r'const DEFAULT_DISTRIBUTOR_PASSWORD\s*=\s*["\']([^"\']+)', src)
-        if m:
-            return m.group(1)
-    raise RuntimeError("Could not resolve default distributor password reference")
-
-
-def load_profile_entries(profile_name: str):
-    tree = ET.parse(PROFILES_XML)
-    for prof in tree.getroot().iter("profile"):
-        if prof.get("name") == profile_name:
-            entries = {}
-            for item in prof:
-                dist = item.get("distributor")
-                if dist in ("0", "1", "2"):
-                    entries[dist] = {
-                        "ca": item.get("ca", ""),
-                        "key": item.get("key", ""),
-                        "rootca": item.get("rootca", ""),
-                    }
-            return entries
-    raise RuntimeError(f"Signing profile not found in {PROFILES_XML}: {profile_name}")
-
-
-def sign_directory(stage: Path, profile_name: str) -> None:
-    os.umask(0o077)
-    author_pw = (
-        (KEYSTORE_DIR / "author-password.txt").read_text(encoding="utf-8").strip()
+def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+    """Options shared by package_tpk.py and package_rpk.py."""
+    parser.add_argument(
+        "--profile",
+        default=None,
+        help="Signing profile (default: the lowest level the package needs)",
     )
-    dist_pw = resolve_distributor_password()
-    entries = load_profile_entries(profile_name)
-    author = entries.get("0", {})
-    dist1 = entries.get("1", {})
-    if not author.get("key") or not dist1.get("key"):
-        raise RuntimeError(f"Incomplete certificates for profile: {profile_name}")
-
-    # Pass empty strings for optional dist2 and CA when unused.
-    cmd = [
-        str(NATIVE_SIGNER),
-        str(stage),
-        author.get("ca", ""),
-        author["key"],
-        author_pw,
-        dist1["key"],
-        dist_pw,
-        dist1.get("ca", ""),
-        "",
-        "",
-        "",
-        "",
-    ]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    out = (
-        (r.stdout + r.stderr)
-        .replace(author_pw, "[REDACTED]")
-        .replace(dist_pw, "[REDACTED]")
+    parser.add_argument(
+        "--catalog-dir",
+        type=Path,
+        default=host_paths.default_catalog_dir(),
+        help="Action catalog that defines the level of each provided action "
+        "(default: ACTION_CATALOG_DIR)",
     )
-    if r.returncode != 0:
-        sys.stderr.write(out)
-        raise RuntimeError(f"native-signing failed with exit code {r.returncode}")
-    for sig in ("author-signature.xml", "signature1.xml"):
-        if not (stage / sig).is_file():
-            sys.stderr.write(out)
-            raise RuntimeError(f"Missing {sig} after signing")
+    parser.add_argument(
+        "--debug-dir",
+        type=Path,
+        default=None,
+        help="Where to keep the stripped symbols, in one directory per package "
+        "(default: .debug next to --output)",
+    )
+    parser.add_argument(
+        "--gcc-bin",
+        type=Path,
+        default=None,
+        help="Directory of the ARM binutils that split the symbols, for a "
+        "compiler chosen with -DTIZEN_GCC_BIN (default: TIZEN_GCC_BIN, then "
+        "the Tizen Studio)",
+    )
+
+
+def signing_profile(args: argparse.Namespace, manifest_bytes: bytes) -> str:
+    if args.profile:
+        return args.profile
+    level = detect_privilege_level(manifest_bytes, args.catalog_dir)
+    return f"action-provider-test-{level}"
+
+
+def strip_stage(args: argparse.Namespace, stage: Path, pkgid: str) -> None:
+    debug_root = args.debug_dir or args.output.parent / ".debug"
+    split_stage(stage, package_debug_dir(debug_root, pkgid), args.gcc_bin)
 
 
 def zip_directory(stage: Path, output_path: Path) -> None:
@@ -159,7 +168,7 @@ def main() -> int:
     parser.add_argument("--res-dir", type=Path, default=None)
     parser.add_argument("--shared-res-dir", type=Path, default=None)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--profile", default=None)
+    add_common_arguments(parser)
     parser.add_argument("--scratch-dir", type=Path, default=None)
     parser.add_argument(
         "--arch",
@@ -174,10 +183,8 @@ def main() -> int:
 
     manifest_bytes = args.manifest.read_bytes()
     manifest_xml = ET.fromstring(manifest_bytes)
-    pkgid = manifest_xml.attrib["package"]
-    profile_name = (
-        args.profile or f"action-provider-test-{detect_privilege_level(manifest_bytes)}"
-    )
+    pkgid = package_id(manifest_xml)
+    profile_name = signing_profile(args, manifest_bytes)
 
     declared_execs = []
     for tag in ("ui-application", "service-application"):
@@ -221,6 +228,7 @@ def main() -> int:
                 else:
                     shutil.copy2(item, dst)
 
+        strip_stage(args, stage, pkgid)
         sign_directory(stage, profile_name)
         zip_directory(stage, args.output)
 

@@ -1,0 +1,80 @@
+{
+  "version": "v2",
+  "type": "composite",
+  "name": "Tv_Tizen.Action.Composite_ApplyZoomWhenEnabled",
+  "category": "Tizen.Action.Composite",
+  "description": "Check whether Graphic Zoom magnification is enabled and apply the requested zoom percentage only when it is currently enabled",
+  "operation": "write",
+  "agentName": "tv_composite_apply_zoom_when_enabled",
+  "keyword": [
+    "magnification",
+    "screen zoom",
+    "apply zoom",
+    "conditional write",
+    "composite"
+  ],
+  "providerPrivilegeLevel": "public",
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "confirmationText": "화면 확대 기능이 켜져 있는 경우에만 지정한 확대 비율로 변경할까요?",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "percentage": {
+        "type": "string",
+        "description": "Zoom percentage string (100 to 200 in steps of 10)"
+      }
+    },
+    "required": [
+      "percentage"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "previousZoomLevel": {
+        "type": "string",
+        "description": "Screen zoom percentage before applying the conditional change"
+      },
+      "wasEnabled": {
+        "type": "boolean",
+        "description": "Whether Graphic Zoom magnification was enabled before the step"
+      },
+      "requestedPercentage": {
+        "type": "string",
+        "description": "Requested zoom percentage passed to the composite action"
+      }
+    },
+    "required": [
+      "previousZoomLevel",
+      "requestedPercentage"
+    ],
+    "additionalProperties": false
+  },
+  "details": {
+    "steps": [
+      {
+        "id": "current",
+        "action": "Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom",
+        "arguments": {}
+      },
+      {
+        "id": "apply",
+        "when": {
+          "left": "{{current.Enabled}}",
+          "equals": true
+        },
+        "action": "Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom",
+        "arguments": {
+          "percentage": "{{input.percentage}}"
+        }
+      }
+    ],
+    "output": {
+      "previousZoomLevel": "{{current.CurrentZoomLevel}}",
+      "wasEnabled": "{{current.Enabled}}",
+      "requestedPercentage": "{{input.percentage}}"
+    }
+  }
+}

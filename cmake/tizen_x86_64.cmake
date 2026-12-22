@@ -12,19 +12,39 @@ if(NOT DEFINED TIZEN_SYSROOT OR TIZEN_SYSROOT STREQUAL "")
 endif()
 set(TIZEN_SYSROOT "${TIZEN_SYSROOT}" CACHE PATH "Tizen x86_64 overlay sysroot" FORCE)
 
-if(NOT DEFINED TIZEN_GCC_BIN OR TIZEN_GCC_BIN STREQUAL "")
-  set(TIZEN_GCC_BIN "/home/hjhun/tizen-studio/tools/x86_64-linux-gnu-gcc-9.2/bin")
+# CMake loads this file again, without the cache, to check the compiler.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES TIZEN_SYSROOT)
+
+# The compiler is, in this order:
+#   1. the host GCC when TIZEN_USE_HOST_GCC=1 is in the environment;
+#   2. the one in TIZEN_GCC_BIN (cache or environment), which must exist;
+#   3. GCC 9.2 of the Tizen Studio in TIZEN_STUDIO_HOME or ~/tizen-studio;
+#   4. the host GCC, with a warning.
+if((NOT DEFINED TIZEN_GCC_BIN OR TIZEN_GCC_BIN STREQUAL "") AND DEFINED ENV{TIZEN_GCC_BIN})
+  set(TIZEN_GCC_BIN "$ENV{TIZEN_GCC_BIN}")
+endif()
+if(DEFINED TIZEN_GCC_BIN AND NOT TIZEN_GCC_BIN STREQUAL "")
+  set(_tizen_gcc_bin "${TIZEN_GCC_BIN}")
+  list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES TIZEN_GCC_BIN)
+elseif(DEFINED ENV{TIZEN_STUDIO_HOME} AND NOT "$ENV{TIZEN_STUDIO_HOME}" STREQUAL "")
+  set(_tizen_gcc_bin "$ENV{TIZEN_STUDIO_HOME}/tools/x86_64-linux-gnu-gcc-9.2/bin")
+else()
+  set(_tizen_gcc_bin "$ENV{HOME}/tizen-studio/tools/x86_64-linux-gnu-gcc-9.2/bin")
 endif()
 
-# Prefer host modern GCC when targeting x86_64 Tizen 10+/11 sysroot if Tizen
-# Studio GCC 9.2 lacks C++17/20 features or mismatches libstdc++ ABI.
 if(DEFINED ENV{TIZEN_USE_HOST_GCC} AND "$ENV{TIZEN_USE_HOST_GCC}" STREQUAL "1")
   set(CMAKE_C_COMPILER /usr/bin/gcc)
   set(CMAKE_CXX_COMPILER /usr/bin/g++)
-elseif(EXISTS "${TIZEN_GCC_BIN}/x86_64-linux-gnu-g++")
-  set(CMAKE_C_COMPILER "${TIZEN_GCC_BIN}/x86_64-linux-gnu-gcc")
-  set(CMAKE_CXX_COMPILER "${TIZEN_GCC_BIN}/x86_64-linux-gnu-g++")
+elseif(EXISTS "${_tizen_gcc_bin}/x86_64-linux-gnu-g++")
+  set(CMAKE_C_COMPILER "${_tizen_gcc_bin}/x86_64-linux-gnu-gcc")
+  set(CMAKE_CXX_COMPILER "${_tizen_gcc_bin}/x86_64-linux-gnu-g++")
+elseif(DEFINED TIZEN_GCC_BIN AND NOT TIZEN_GCC_BIN STREQUAL "")
+  message(FATAL_ERROR "x86_64 compiler not found: ${TIZEN_GCC_BIN}/x86_64-linux-gnu-g++. Correct TIZEN_GCC_BIN.")
 else()
+  get_property(_tizen_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
+  if(NOT _tizen_in_try_compile)
+    message(WARNING "x86_64 compiler not found: ${_tizen_gcc_bin}/x86_64-linux-gnu-g++. Using the host /usr/bin/g++ instead. Set TIZEN_GCC_BIN to a compiler directory, or TIZEN_USE_HOST_GCC=1 to choose the host compiler.")
+  endif()
   set(CMAKE_C_COMPILER /usr/bin/gcc)
   set(CMAKE_CXX_COMPILER /usr/bin/g++)
 endif()

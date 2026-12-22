@@ -3,6 +3,7 @@
   "name": "Tv_Tizen.Action.Plugin.System_GetBtSpeakerVolume",
   "type": "plugin",
   "category": "Tizen.Action.System",
+  "operation": "read",
   "description": "Get volume level and mute state of the Bluetooth speaker or headset output; Level is -1 when that output cannot report it; fails with unavailable: when that output is not active",
   "inputSchema": {
     "type": "object",

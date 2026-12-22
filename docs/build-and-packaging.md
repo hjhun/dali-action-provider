@@ -23,13 +23,29 @@
 
 ## 2. `actionc` C++ 코드 생성
 
-모든 TIDL 인터페이스(`gen/Impl*.{h,cc}`, `gen/ImplView.{h,cc}`)는 `actionc`로 자동 생성되며 수동 편집을 금지합니다.
+모든 TIDL 인터페이스(`apps/<app>/gen/Impl*.{h,cc}`, 공통 `shared/view-gen/gen/ImplView.{h,cc}`)는 `actionc`로 자동 생성되며 수동 편집을 금지합니다. 생성 결과는 저장소에 있으므로 빌드 중에는 `actionc`가 필요 없습니다. 카탈로그가 바뀌면 카테고리별로 다시 생성합니다.
 
 ```bash
-python3 scripts/gen_actions.py
+python3 scripts/gen_actions.py \
+  --catalog-dir /path/to/tizen-action/default-actions \
+  --category Tizen.Action.Settings \
+  --output apps/settings/gen/ImplSettings
 ```
 
-CMake 빌드 연동은 `cmake/ActionCodegen.cmake`에 정의되어 있습니다.
+`scripts/scaffold_wave1.py`는 Wave 1의 초기 골격 생성용으로 더 이상 쓰지 않습니다(deprecated). 실행하면 현재 앱 소스를 옛 구조로 덮어쓰므로 `--overwrite-packages` 없이는 거부합니다.
+
+### 저장소 밖 경로
+
+| 환경 변수 | 기본값 | 용도 |
+| :--- | :--- | :--- |
+| `ACTION_CATALOG_DIR` | `~/samba/agent/workspace/tizen-action/default-actions` | 액션 카탈로그(`--catalog-dir`가 우선) |
+| `TIZEN_STUDIO_HOME` | `~/tizen-studio` | 크로스 컴파일러, 서명 도구 |
+| `TIZEN_STUDIO_DATA` | `~/tizen-studio-data` | 서명 프로파일, 키스토어 |
+| `TIZEN_GCC_BIN` | Tizen Studio의 GCC 디렉터리 | 크로스 컴파일러(`-DTIZEN_GCC_BIN=`도 가능)와 ARM 심볼 분리 도구. 지정한 경로에 없으면 오류 |
+| `TIZEN_USE_HOST_GCC` | — | `1`이면 `x86_64`를 호스트 GCC로 빌드 |
+| `AURUM_UI_BIN` | `tizen-action-examples`의 `aurum-ui` | UI 자동화 도구 |
+
+`x86_64` 기본 컴파일러(GCC 9.2)가 없으면 호스트 `/usr/bin/g++`로 바꾸면서 CMake 경고를 냅니다. 호스트 GCC를 의도했다면 `TIZEN_USE_HOST_GCC=1`을 지정합니다.
 
 ---
 
@@ -47,7 +63,7 @@ cmake --build /path/to/build-x86_64 -j$(nproc)
 ```
 
 ### 3.2 GTest 단위 테스트 스위트 빌드 및 실행
-`BUILD_TESTING=ON`, `BUILD_TIZEN_APPS=OFF`로 구성하면 공통 라이브러리 5개 스위트(`action-common-worker-tests` 포함) + 22개 앱 도메인 + 3개 독립 플러그인(**총 30개 스위트, 77개 테스트**)을 빠르게 빌드·실행할 수 있습니다.
+`BUILD_TESTING=ON`, `BUILD_TIZEN_APPS=OFF`로 구성하면 공통 라이브러리 7개 스위트(`oneui-dali`, `action-core`, `action-core-worker`, `action-ui-refresh`, `action-view`, `service-common`, `plugin-common`) + 22개 앱 도메인 + 3개 독립 플러그인(**총 32개 스위트, 146개 테스트**)을 빠르게 빌드·실행할 수 있습니다.
 
 ```bash
 cmake -S . -B /path/to/build-tests \
@@ -69,6 +85,8 @@ LD="$SYSROOT/lib64/ld-linux-x86-64.so.2"
 # tizen-core 워커 테스트는 실제 glib 런타임이 필요합니다. sysroot의
 # libglib-2.0.so.0은 실행 불가능한 rootstrap 스텁이므로, GBS 캐시의 glib2와
 # capi-system-resource RPM을 별도 디렉터리($HOSTRT)에 풀어 앞에 둡니다.
+# action-view 테스트에는 rpc-port, bundle, aul, parcel 등의 실제 라이브러리도
+# 필요합니다. 같은 GBS chroot에서 함께 가져와 버전을 맞춥니다.
 LIBPATH="$HOSTRT/usr/lib64:$SYSROOT/usr/lib64:$SYSROOT/lib64"
 for bin in $(find /path/to/build-tests -maxdepth 3 -type f -executable -name "*-tests" | sort); do
   "$LD" --library-path "$LIBPATH" "$bin"
@@ -81,15 +99,32 @@ done
 
 ## 4. 3단계 서명 프로파일
 
-`~/tizen-studio-data/profile/profiles.xml`에 구성된 테스트 서명 프로파일을 패키지 최고 권한 레벨에 따라 자동 또는 명시적으로 매핑합니다. 비밀 정보(키스토어 비밀번호 등)는 출력하거나 저장소에 커밋하지 않습니다.
+`~/tizen-studio-data/profile/profiles.xml`에 구성된 테스트 서명 프로파일을 패키지마다 필요한 최저 레벨로 자동 선택하거나 `--profile`로 명시합니다. 비밀 정보(키스토어 비밀번호 등)는 출력하거나 저장소에 커밋하지 않습니다.
 
 | 프로파일 | 대표 권한 예시 | 대상 |
 | :--- | :--- | :--- |
-| `action-provider-test-public` | 일반 권한 | 공개 API 전용 패키지 |
-| `action-provider-test-partner` | `appmanager.launch`, `datasharing`, `bluetooth.admin` | 파트너 권한 패키지 |
-| `action-provider-test-platform` | `appmanager.kill`, `packagemanager.admin`, `volume.set`, `display`, `systemsettings.admin` | 플랫폼 권한 및 검증 스위트 통합 서명 |
+| `action-provider-test-public` | `appmanager.launch`, `datasharing` | 공개 권한만 쓰는 패키지 |
+| `action-provider-test-partner` | `bluetooth.admin` | 파트너 권한 또는 `allow-background-launch`를 선언한 패키지 |
+| `action-provider-test-platform` | `appmanager.kill`, `packagemanager.admin`, `volume.set`, `display`, `systemsettings.admin` | 플랫폼 권한 패키지, `providerPrivilegeLevel`이 `platform`인 액션의 제공자 |
 
-> **주의**: `tizen-action` 파서는 패키지 서명 수준이 플랫폼 권한 액션의 요구 수준보다 낮으면 설치를 거부합니다(`requires platform privilege level to provide, but package ... is partner`). 매니페스트 권한만으로 `partner`/`public`이 자동 선택되는 패키지가 있으므로 전체 25개 패키지는 `action-provider-test-platform`으로 서명합니다(`scripts/package_all.py`의 기본값).
+> **주의**: `tizen-action` 파서는 패키지 서명 수준이 제공 액션의 요구 수준보다 낮으면 설치를 거부합니다(`requires platform privilege level to provide, but package ... is partner`). 따라서 `package_tpk.py`·`package_rpk.py`·`package_all.py`는 매니페스트 권한, `allow-background-launch`, 카탈로그(`--catalog-dir`)의 `providerPrivilegeLevel` 중 가장 높은 레벨로 서명합니다. 카탈로그에 없는 액션을 제공하면 추측하지 않고 오류로 끝납니다. `--profile`은 이 선택을 모두 덮어씁니다. 카탈로그 RPK는 `platform`으로 서명합니다.
+
+### 비밀번호 파일
+
+`scripts/signing.py`는 비밀번호를 파일에서만 읽습니다. 환경 변수로 다른 파일을 지정할 수 있습니다.
+
+| 비밀번호 | 환경 변수 | 기본 파일 (`ACTION_KEYSTORE_DIR` 기준) |
+| :--- | :--- | :--- |
+| author | `ACTION_AUTHOR_PASSWORD_FILE` | `author-password.txt` |
+| distributor | `ACTION_DISTRIBUTOR_PASSWORD_FILE` | `distributor-password.txt` |
+
+- `ACTION_KEYSTORE_DIR`의 기본값은 `~/tizen-studio-data/keystore/action-provider-tests`이고, `TIZEN_PROFILES_XML`로 `profiles.xml` 위치를 바꿀 수 있습니다.
+- **distributor 비밀번호 파일은 처음 한 번 직접 만들어야 합니다**(권한 `0600`). 예전처럼 다른 도구의 소스에서 기본값을 찾지 않으며, 파일이 없으면 서명 전에 오류로 끝납니다.
+- Tizen Studio의 `native-signing` 명령은 비밀번호를 명령 인자로만 받아 프로세스 목록에 노출됩니다. 그래서 같은 Java 클래스(`TizenSigner`)를 권한 `0600`의 임시 인자 파일(`java @file`, Java 9 이상)로 실행하고 바로 지웁니다.
+
+### 매니페스트 권한
+
+앱은 `appmanager.launch`와 `datasharing`만 요청합니다. rpc-port·app_control 계약에 필요한 공개 권한입니다. 제공자는 시뮬레이션이라 인터넷·저장소·캘린더·카메라·건강·볼륨 권한을 쓰지 않습니다. 플러그인 RPK는 호출한 프로세스 안에서 실행되므로 자체 권한을 요청하지 않습니다. `.action`의 `requiredPrivileges`는 호출자를 검사하는 값이라 매니페스트와 별개입니다.
 
 ---
 
@@ -106,6 +141,8 @@ python3 scripts/package_all.py \
   --scratch-dir "$SCRATCH"
 ```
 
+서명 전에 스테이징한 ELF에서 심볼을 분리해 `<out-dir>/.debug/<패키지 ID>/{bin,lib}/<파일>.debug`에 보관하고(`--debug-dir`로 변경) 패키지에는 strip된 파일만 넣습니다. 같은 패키지의 이전 `.debug` 파일만 지우며, 매니페스트의 패키지 ID가 단일 경로 이름이 아니면 패키징을 거부합니다. `armv7l`의 `objcopy`/`strip`은 `--gcc-bin`, `TIZEN_GCC_BIN`, `TIZEN_STUDIO_HOME` 순으로 찾으므로, `-DTIZEN_GCC_BIN=`으로만 컴파일러를 지정했다면 `--gcc-bin`에도 같은 경로를 줍니다. 소스 줄 정보까지 필요하면 `-DCMAKE_BUILD_TYPE=RelWithDebInfo`로 빌드합니다.
+
 `dist/`는 `.gitignore`에 포함되어 있어 서명된 바이너리가 저장소에 커밋되지 않습니다.
 
 ### 5.1 카탈로그 RPK
@@ -115,7 +152,7 @@ python3 scripts/package_catalog_rpk.py \
 ```
 
 ### 5.2 앱 TPK (`scripts/package_tpk.py`)
-실행 파일은 `bin/`, 플러그인 `.so`는 `lib/`, 액션 스키마는 `res/`에 중복 없이 스테이징한 뒤 `native-signing`으로 서명하고 ZIP 무결성을 검증합니다.
+실행 파일은 `bin/`, 플러그인 `.so`는 `lib/`, 액션 스키마는 `res/`에 중복 없이 스테이징한 뒤 `TizenSigner`로 서명하고 ZIP 무결성을 검증합니다.
 
 ```bash
 python3 scripts/package_tpk.py \
@@ -223,7 +260,7 @@ python3 scripts/verify_aurum_ui.py \
 ### 8.1 환경
 - **rootstrap**: `~/tizen-studio/platforms/tizen-10.0/tizen/rootstraps/tizen-10.0-device.core` (32비트 ARM, EABI5, softfp)
 - **툴체인**: `~/tizen-studio/tools/arm-linux-gnueabi-gcc-14.2/bin/arm-linux-gnueabi-{gcc,g++}` — 기본값이 `-march=armv7-a+fp -mfloat-abi=softfp -mfpu=vfpv3-d16`로 rootstrap ELF Flags(`0x5000200`, soft-float ABI)와 일치합니다.
-- **툴체인 파일**: `cmake/tizen_armv7l.cmake` — 툴체인에 내장된 sysroot는 읽을 수 없으므로 `--sysroot`를 컴파일·링크 플래그에 명시하고, ABI 플래그를 고정합니다. `TIZEN_SYSROOT`, `TIZEN_GCC_BIN` 환경 변수로 경로를 바꿀 수 있습니다.
+- **툴체인 파일**: `cmake/tizen_armv7l.cmake` — 툴체인에 내장된 sysroot는 읽을 수 없으므로 `--sysroot`를 컴파일·링크 플래그에 명시하고, ABI 플래그를 고정합니다. `TIZEN_SYSROOT`, `TIZEN_GCC_BIN`, `TIZEN_STUDIO_HOME` 환경 변수로 경로를 바꿀 수 있습니다.
 
 ### 8.2 부족한 `armv7l` 패키지 빌드 (`agent-cli gbs-run`)
 `dali-application`, `dali-ui`, `tizen-action`을 기존 GBS 슬롯에서 `profile.tizen`(reference 저장소)으로 빌드합니다. Wave 0에서 확인한 대로 `--ccache`는 사용하지 않습니다.
@@ -260,7 +297,7 @@ cmake -S . -B /path/to/build-armv7l -DCMAKE_TOOLCHAIN_FILE=cmake/tizen_armv7l.cm
   -DBUILD_TIZEN_APPS=ON -DBUILD_TESTING=OFF -G Ninja
 cmake --build /path/to/build-armv7l -j$(nproc)
 
-# GTest (30개 스위트)는 qemu-user로 실행: 체인루트 glibc/glib + 툴체인 libstdc++ + 오버레이 sysroot
+# GTest (32개 스위트)는 qemu-user로 실행: 체인루트 glibc/glib + 툴체인 libstdc++ + 오버레이 sysroot
 qemu-arm-static -L "$CHROOT" \
   -E LD_LIBRARY_PATH="$TOOLCHAIN_LIB:$CHROOT/usr/lib:$CHROOT/lib:.work/sysroot-armv7l/usr/lib" \
   /path/to/build-tests-armv7l/apps/settings/settings-domain-tests
@@ -270,4 +307,4 @@ python3 scripts/verify_artifacts.py --dist-dir dist/armv7l --arch armv7l
 python3 -m unittest discover -s scripts/tests -v
 ```
 
-`verify_artifacts.py`는 ZIP 무결성·서명 파일 3종·모든 ELF의 아키텍처·매니페스트의 구 ID 잔존 여부를 확인하고 하나라도 실패하면 비정상 종료합니다. 결과와 산출물 표는 [ID 전환·`armv7l` 검증 보고서](../verification/armv7l-and-id-rename.md)를 참고하세요.
+`verify_artifacts.py`는 ZIP 무결성·서명 파일 3종·모든 ELF의 아키텍처·매니페스트의 구 ID 잔존 여부, `.action`과 패키지의 일치를 확인합니다. 플러그인 `.so`는 `TIZEN_ACTION_EXECUTE`를 export하고 DALi·app-core 계열 라이브러리에 의존하지 않아야 합니다(`readelf` 필요). 하나라도 실패하면 비정상 종료합니다. 결과와 산출물 표는 [ID 전환·`armv7l` 검증 보고서](../verification/armv7l-and-id-rename.md)를 참고하세요.

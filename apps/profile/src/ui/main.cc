@@ -8,20 +8,18 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/profile_model.h"
 #include "oneui_dali/components.h"
 #include "provider/profile_fg_provider.h"
-#include "provider/profile_view_provider.h"
 
 namespace {
 
@@ -54,12 +52,9 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
  public:
   ProfileUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~ProfileUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -112,7 +107,7 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
               std::make_unique<profile_domain::ProfileModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<profile_domain::ProfileViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implprofile::stub::TizenActionProfile>())
@@ -136,11 +131,6 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Profile UI");
@@ -150,26 +140,6 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    ProfileUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -196,7 +166,7 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
     return btn;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !nav_bar_ || !hero_slot_ || !grid_slot_) return;
     const std::string screen = model_->ActiveScreen();
     const auto cur = model_->GetCurrentProfile();
@@ -337,30 +307,12 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"profile.hero.card",
-                             "",
-                             "Card",
-                             "Active user profile hero card",
-                             {24, 96, 976, 140},
-                             {24, 96, 976, 140},
-                             true,
-                             true,
-                             cur ? cur->name : "None",
-                             "region",
-                             screen,
-                             ""});
-    ViewRegistry().Register({"profile.cards.grid",
-                             "",
-                             "Grid",
-                             "Family, Kids, and Guest profile cards",
-                             {24, 260, 976, 220},
-                             {24, 260, 976, 220},
-                             false,
-                             true,
-                             "Profiles",
-                             "grid",
-                             std::to_string(profiles.size()),
-                             ""});
+    AnnotateView(hero_slot_,
+                 {"profile.hero.card", "Card", "Active user profile hero card",
+                  cur ? cur->name : "None", "region", screen});
+    AnnotateView(grid, {"profile.cards.grid", "Grid",
+                        "Family, Kids, and Guest profile cards", "Profiles",
+                        "grid", std::to_string(profiles.size())});
   }
 
   std::unique_ptr<profile_domain::ProfileModel> model_;
@@ -369,8 +321,6 @@ class ProfileUiApp final : public action_common::OneUiAppBase,
   StackLayout hero_slot_;
   StackLayout grid_slot_;
   bool compact_ = false;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

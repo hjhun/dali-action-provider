@@ -1,4 +1,5 @@
 #include <app_control.h>
+#include <app_control_internal.h>
 #include <dali-ui-components/public-api/text-button.h>
 #include <dali-ui-foundation/public-api/layouts/layout-types.h>
 #include <dali-ui-foundation/public-api/layouts/stack-layout-params.h>
@@ -7,10 +8,8 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cstdlib>
 #include <memory>
@@ -18,7 +17,7 @@
 #include <vector>
 
 #include "ImplSettings.h"
-#include "ImplView.h"
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "oneui_dali/components.h"
@@ -45,6 +44,19 @@ UiColor Col(const oneui_dali::RgbaColor& c) {
   return UiColor(c.r, c.g, c.b, c.a);
 }
 
+// Returns an extra of an app control, or an empty string when it is absent.
+std::string ReadExtra(app_control_h control, const char* key) {
+  char* raw = nullptr;
+  if (app_control_get_extra_data(control, key, &raw) !=
+          APP_CONTROL_ERROR_NONE ||
+      raw == nullptr) {
+    return {};
+  }
+  std::string value(raw);
+  std::free(raw);
+  return value;
+}
+
 std::string ToLower(std::string s) {
   std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
     return static_cast<char>(std::tolower(c));
@@ -59,93 +71,6 @@ bool ContainsCaseInsensitive(const std::string& hay,
   }
   return ToLower(hay).find(ToLower(needle)) != std::string::npos;
 }
-
-rpc_port::implview::TizenEntityView ToEntityView(
-    const action_common::AnnotatedViewEntry& e) {
-  rpc_port::implview::TizenEntityView v;
-  v.SetId(e.id);
-  if (!e.extra.empty()) {
-    v.SetExtra(e.extra);
-  }
-  v.SetType(e.type);
-  v.SetDescription(e.description);
-  v.SetScreenBounds(rpc_port::implview::ScreenBounds(
-      e.screen_bounds.x, e.screen_bounds.y, e.screen_bounds.width,
-      e.screen_bounds.height));
-  v.SetWindowBounds(rpc_port::implview::WindowBounds(
-      e.window_bounds.x, e.window_bounds.y, e.window_bounds.width,
-      e.window_bounds.height));
-  v.SetIsFocused(e.is_focused);
-  v.SetIsEnabled(e.is_enabled);
-  v.SetAnnotation(rpc_port::implview::Annotation(
-      e.annotation_name, e.annotation_role, e.annotation_value));
-  return v;
-}
-
-class SettingsViewService final : public ViewStub::ServiceBase {
- public:
-  SettingsViewService(std::string sender, std::string instance,
-                      action_common::AnnotatedViewRegistry& registry)
-      : ViewStub::ServiceBase(std::move(sender), std::move(instance)),
-        registry_(registry) {}
-
-  void OnCreate() override {}
-  void OnTerminate() override {}
-
-  rpc_port::implview::TizenEntityStatus FindById(
-      std::string id, rpc_port::implview::TizenEntityView& view) override {
-    const auto res = registry_.FindById(id);
-    if (!res.success || !res.view.has_value()) {
-      return {false, res.reason};
-    }
-    view = ToEntityView(*res.view);
-    return {true, ""};
-  }
-
-  rpc_port::implview::TizenEntityStatus GetAnnotatedViews(
-      std::vector<rpc_port::implview::TizenEntityView>& views) override {
-    views.clear();
-    for (const auto& e : registry_.GetAnnotatedViews()) {
-      views.push_back(ToEntityView(e));
-    }
-    return {true, ""};
-  }
-
-  rpc_port::implview::TizenEntityStatus GetFocusedView(
-      rpc_port::implview::TizenEntityView& view) override {
-    const auto res = registry_.GetFocusedView();
-    if (!res.success || !res.view.has_value()) {
-      return {false, res.reason};
-    }
-    view = ToEntityView(*res.view);
-    return {true, ""};
-  }
-
-  rpc_port::implview::TizenEntityStatus GetScreenSummary(
-      std::optional<rpc_port::implview::TizenEntityScreenSummary>& screen)
-      override {
-    screen.reset();
-    return {false, "GetScreenSummary is not enabled"};
-  }
-
- private:
-  action_common::AnnotatedViewRegistry& registry_;
-};
-
-class SettingsViewFactory final : public ViewStub::ServiceBase::Factory {
- public:
-  explicit SettingsViewFactory(action_common::AnnotatedViewRegistry& registry)
-      : registry_(registry) {}
-
-  std::unique_ptr<ViewStub::ServiceBase> CreateService(
-      std::string sender, std::string instance) override {
-    return std::make_unique<SettingsViewService>(
-        std::move(sender), std::move(instance), registry_);
-  }
-
- private:
-  action_common::AnnotatedViewRegistry& registry_;
-};
 
 // FG-only TIDL handler inside <ui-application>. BG actions are routed to
 // <service-application> (org.tizen.settings.service) via manifest
@@ -166,14 +91,12 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
       std::vector<
           std::unique_ptr<rpc_port::implsettings::TizenEntityBluetoothDevice>>&
       /*result*/) override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ScanBluetoothDevices(
       std::unique_ptr<SettingsStub::ScanBluetoothDevicesEvent> /*event*/)
       override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ConnectBluetoothDevice(
       std::unique_ptr<
@@ -181,30 +104,26 @@ class SettingsFgActionService final : public SettingsStub::ServiceBase {
       std::optional<std::string> /*mode*/,
       std::unique_ptr<SettingsStub::ConnectBluetoothDeviceEvent> /*event*/)
       override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus ConnectLastBluetoothSpeakers(
       std::unique_ptr<
           SettingsStub::ConnectLastBluetoothSpeakersEvent> /*event*/) override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus DisconnectBluetoothDevice(
       std::optional<std::unique_ptr<
           rpc_port::implsettings::TizenEntityBluetoothDevice>> /*device*/,
       std::unique_ptr<SettingsStub::DisconnectBluetoothDeviceEvent> /*event*/)
       override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
   rpc_port::implsettings::TizenEntityStatus UnpairBluetoothDevice(
       std::unique_ptr<
           rpc_port::implsettings::TizenEntityBluetoothDevice> /*device*/,
       std::unique_ptr<SettingsStub::UnpairBluetoothDeviceEvent> /*event*/)
       override {
-    return {false,
-            "Background action handled by org.tizen.settings.service"};
+    return {false, "Background action handled by org.tizen.settings.service"};
   }
 
   rpc_port::implsettings::TizenEntityStatus OpenBluetoothSpeakerList()
@@ -251,12 +170,9 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
  public:
   SettingsUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~SettingsUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -348,7 +264,8 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
               set->Keep(std::make_unique<settings_domain::SettingsDomainStore>(
                   worker_store));
           set->Keep(std::make_unique<ViewStub>())
-              .Listen(std::make_shared<SettingsViewFactory>(ViewRegistry()));
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+                  ViewRegistry()));
           set->Keep(std::make_unique<SettingsStub>())
               .Listen(std::make_shared<SettingsFgFactory>(
                   domain, [this](const std::string& category) {
@@ -368,11 +285,6 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
 
     dlog_print(DLOG_INFO, kLogTag, "org.tizen.settings UI ready");
     return true;
-  }
-
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
   }
 
   void OnExternalStateChanged() override {
@@ -404,75 +316,45 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
     if (!control || !domain_) {
       return;
     }
-    char* action_name = nullptr;
-    if (app_control_get_extra_data(control, "action", &action_name) ==
-            APP_CONTROL_ERROR_NONE &&
-        action_name != nullptr) {
-      dlog_print(DLOG_INFO, kLogTag, "AppControl action=%s", action_name);
-      std::free(action_name);
+    // The Action framework sends the name as APP_CONTROL_ACTION_NAME; "action"
+    // serves direct launches such as launch_app.
+    std::string action = ReadExtra(control, APP_CONTROL_ACTION_NAME);
+    if (action.empty()) action = ReadExtra(control, "action");
+    if (action.empty()) {
+      return;
     }
-    char* pct_str = nullptr;
-    if (app_control_get_extra_data(control, "percentage", &pct_str) ==
-            APP_CONTROL_ERROR_NONE &&
-        pct_str != nullptr) {
-      const int pct = std::atoi(pct_str);
-      const auto r = domain_->SetMagnificationZoom(pct);
-      dlog_print(DLOG_INFO, kLogTag,
-                 "AppControl SetMagnificationZoom(%d) -> ok=%d (%s)", pct,
-                 r.success ? 1 : 0, r.reason.c_str());
+    const std::string percentage = ReadExtra(control, "percentage");
+    const auto r = domain_->HandleMagnificationAppControl(action, percentage);
+    dlog_print(DLOG_INFO, kLogTag, "AppControl %s (percentage=%s) -> ok=%d",
+               action_common::SanitizeTraceValue(action).c_str(),
+               action_common::SanitizeTraceValue(percentage).c_str(),
+               r.success ? 1 : 0);
 
-      app_control_h reply = nullptr;
-      if (app_control_create(&reply) == APP_CONTROL_ERROR_NONE && reply) {
-        const std::string zoom_str =
-            std::to_string(domain_->GetMagnificationZoom());
-        const std::string result_json =
-            std::string("{\"return\":{\"Success\":") +
-            (r.success ? "true" : "false") + ",\"Reason\":\"" + r.reason +
-            "\"},\"CurrentZoomLevel\":\"" + zoom_str + "\"}";
-        app_control_add_extra_data(reply, "__K_ACTION_RESULT",
-                                   result_json.c_str());
-        app_control_reply_to_launch_request(reply, control,
-                                            APP_CONTROL_RESULT_SUCCEEDED);
-        app_control_destroy(reply);
-      }
-
-      if (scaffold_) {
-        scaffold_->SetStatusText(r.success
-                                     ? ("Zoom: " + std::to_string(pct) + "%")
-                                     : ("Zoom error: " + r.reason));
-      }
-      std::free(pct_str);
-      ScheduleRefresh();
+    const int zoom = domain_->GetMagnificationZoom();
+    app_control_h reply = nullptr;
+    if (app_control_create(&reply) == APP_CONTROL_ERROR_NONE && reply) {
+      const std::string result_json =
+          settings_domain::SerializeMagnificationResult(r, zoom);
+      app_control_add_extra_data(reply, APP_CONTROL_ACTION_RESULT,
+                                 result_json.c_str());
+      app_control_reply_to_launch_request(reply, control,
+                                          APP_CONTROL_RESULT_SUCCEEDED);
+      app_control_destroy(reply);
     }
+
+    if (scaffold_) {
+      scaffold_->SetStatusText(r.success
+                                   ? ("Zoom: " + std::to_string(zoom) + "%")
+                                   : ("Zoom error: " + r.reason));
+    }
+    ScheduleRefresh();
   }
 
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    SettingsUiApp* self;
-  };
-
   std::string L(const char* key, const char* en, const char* ko) const {
     return std::string(Strings().Lookup(key, en, ko));
-  }
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) {
-      return;
-    }
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
   }
 
   void BuildNavRail() {
@@ -597,86 +479,36 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"settings.nav.rail",
-                             "",
-                             "NavigationRail",
-                             "Settings category navigation rail",
-                             {24, 96, 220, 620},
-                             {24, 96, 220, 620},
-                             false,
-                             true,
-                             "Categories",
-                             "navigation",
-                             active_category_,
-                             ""});
-    ViewRegistry().Register({"settings.search",
-                             "",
-                             "SearchBar",
-                             "Search settings items",
-                             {268, 96, 720, 44},
-                             {268, 96, 720, 44},
-                             false,
-                             true,
-                             "Search",
-                             "searchbox",
-                             search_query_,
-                             ""});
-    ViewRegistry().Register({"settings.sound.output",
-                             "",
-                             "ListItem",
-                             "Current audio output device",
-                             {268, 160, 720, 64},
-                             {268, 160, 720, 64},
-                             true,
-                             true,
-                             "Sound Output",
-                             "listitem",
-                             domain_->ActiveSoundOutput(),
-                             ""});
-    ViewRegistry().Register(
-        {"settings.bt.list",
-         "",
-         "Card",
-         "Paired Bluetooth devices and speakers",
-         {268, 240, 720, 220},
-         {268, 240, 720, 220},
-         false,
-         true,
-         "Bluetooth Devices",
-         "list",
-         std::to_string(domain_->GetPairedDevices(false).size()),
-         ""});
-    ViewRegistry().Register(
-        {"settings.a11y.zoom",
-         "",
-         "ListItem",
-         "Screen magnification zoom percentage",
-         {268, 480, 720, 64},
-         {268, 480, 720, 64},
-         false,
-         true,
-         "Magnification Zoom",
-         "listitem",
-         std::to_string(domain_->GetMagnificationZoom()) + "%",
-         ""});
-    ViewRegistry().Register(
-        {"settings.general.language",
-         "",
-         "ListItem",
-         "Display language selection",
-         {268, 560, 720, 64},
-         {268, 560, 720, 64},
-         false,
-         true,
-         "Language",
-         "listitem",
-         domain_->GetItem("general.language")
-             ? domain_->GetItem("general.language")->value_name
-             : "English",
-         ""});
+    AnnotateView(scaffold_->NavContainer(),
+                 {"settings.nav.rail", "NavigationRail",
+                  "Settings category navigation rail", "Categories",
+                  "navigation", active_category_});
+    AnnotateView(search_bar_->Root(),
+                 {"settings.search", "SearchBar", "Search settings items",
+                  "Search", "searchbox", search_query_});
+    AnnotateView(
+        scaffold_->Root().FindChildByName("settings.sound.output"),
+        {"settings.sound.output", "ListItem", "Current audio output device",
+         "Sound Output", "listitem", domain_->ActiveSoundOutput()});
+    AnnotateView(
+        bt_card_->Root(),
+        {"settings.bt.list", "Card", "Paired Bluetooth devices and speakers",
+         "Bluetooth Devices", "list",
+         std::to_string(domain_->GetPairedDevices(false).size())});
+    AnnotateView(
+        scaffold_->Root().FindChildByName("settings.a11y.zoom"),
+        {"settings.a11y.zoom", "ListItem",
+         "Screen magnification zoom percentage", "Magnification Zoom",
+         "listitem", std::to_string(domain_->GetMagnificationZoom()) + "%"});
+    AnnotateView(scaffold_->Root().FindChildByName("settings.general.language"),
+                 {"settings.general.language", "ListItem",
+                  "Display language selection", "Language", "listitem",
+                  domain_->GetItem("general.language")
+                      ? domain_->GetItem("general.language")->value_name
+                      : "English"});
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!domain_ || !sound_card_ || !bt_card_ || !display_card_ ||
         !general_card_) {
       return;
@@ -913,7 +745,8 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
               if (in_refresh_ || selected == enabled) {
                 return;
               }
-              action_common::TraceUiSwitch("settings.general.auto_update", selected);
+              action_common::TraceUiSwitch("settings.general.auto_update",
+                                           selected);
               domain_->SetItemValue("general.auto_update",
                                     selected ? "true" : "false");
               ScheduleRefresh();
@@ -959,8 +792,6 @@ class SettingsUiApp final : public action_common::OneUiAppBase,
   std::string active_category_ = "all";
   std::string search_query_;
   bool in_refresh_ = false;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

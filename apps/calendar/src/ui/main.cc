@@ -9,10 +9,8 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -22,12 +20,12 @@
 #include <unordered_map>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/calendar_model.h"
 #include "oneui_dali/components.h"
 #include "provider/calendar_fg_provider.h"
-#include "provider/calendar_view_provider.h"
 
 namespace {
 
@@ -101,12 +99,9 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
  public:
   CalendarUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~CalendarUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -298,7 +293,7 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
               std::make_unique<calendar_domain::CalendarModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<calendar_domain::CalendarViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implcalendar::stub::TizenActionCalendar>())
@@ -322,11 +317,6 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Calendar UI");
@@ -336,28 +326,6 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    CalendarUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) {
-      return;
-    }
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ApplySplitOrientation(const oneui_dali::ResponsiveMetrics& m) {
     if (!split_container_) {
       return;
@@ -550,7 +518,7 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
     agenda_card_->AddChild(row);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !agenda_card_ || !month_grid_) {
       return;
     }
@@ -600,43 +568,18 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register(
-        {"calendar.month.grid",
-         "",
-         "CalendarGrid",
-         "Interactive month calendar grid",
-         {24, 150, 490, 390},
-         {24, 150, 490, 390},
-         false,
-         true,
-         MonthName(view_month_) + " " + std::to_string(view_year_),
-         "grid",
-         selected_ymd_,
-         ""});
-    ViewRegistry().Register({"calendar.agenda.list",
-                             "",
-                             "AgendaList",
-                             "Events for selected date or month",
-                             {530, 210, 470, 480},
-                             {530, 210, 470, 480},
-                             true,
-                             true,
-                             "Agenda",
-                             "list",
-                             std::to_string(shown.size()) + " events",
-                             ""});
-    ViewRegistry().Register({"calendar.search",
-                             "",
-                             "SearchBar",
-                             "Search calendar events",
-                             {24, 96, 976, 44},
-                             {24, 96, 976, 44},
-                             false,
-                             true,
-                             "Search",
-                             "searchbox",
-                             search_query_,
-                             ""});
+    AnnotateView(month_grid_,
+                 {"calendar.month.grid", "CalendarGrid",
+                  "Interactive month calendar grid",
+                  MonthName(view_month_) + " " + std::to_string(view_year_),
+                  "grid", selected_ymd_});
+    AnnotateView(agenda_card_->Root(),
+                 {"calendar.agenda.list", "AgendaList",
+                  "Events for selected date or month", "Agenda", "list",
+                  std::to_string(shown.size()) + " events"});
+    AnnotateView(search_bar_->Root(),
+                 {"calendar.search", "SearchBar", "Search calendar events",
+                  "Search", "searchbox", search_query_});
   }
 
   std::unique_ptr<calendar_domain::CalendarModel> model_;
@@ -657,8 +600,6 @@ class CalendarUiApp final : public action_common::OneUiAppBase,
   int view_month_ = 12;
   bool show_all_month_ = false;
   std::string search_query_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

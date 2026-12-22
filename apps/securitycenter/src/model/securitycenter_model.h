@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,12 @@ struct OpResult {
   std::string panel;
   std::string selected_app;
 };
+
+// Upper bound in bytes for the AppName argument of an AppControl action.
+constexpr std::size_t kMaxAppNameBytes = 128;
+
+// Builds the __K_ACTION_RESULT JSON sent back to the Action framework.
+std::string SerializeAppControlResult(const OpResult& result);
 
 class SecuritycenterModel {
  public:

@@ -8,19 +8,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/art_model.h"
 #include "oneui_dali/components.h"
 #include "provider/art_fg_provider.h"
-#include "provider/art_view_provider.h"
 
 namespace {
 
@@ -54,12 +52,9 @@ class ArtUiApp final : public action_common::OneUiAppBase,
  public:
   ArtUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~ArtUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -126,8 +121,8 @@ class ArtUiApp final : public action_common::OneUiAppBase,
               set->Keep(std::make_unique<art_domain::ArtModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(
-                  std::make_shared<art_domain::ArtViewFactory>(ViewRegistry()));
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+                  ViewRegistry()));
           set->Keep(std::make_unique<rpc_port::implart::stub::TizenActionArt>())
               .Listen(std::make_shared<art_domain::ArtFgFactory>(
                   model, [this](const std::string& act) {
@@ -149,11 +144,6 @@ class ArtUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Art UI");
@@ -163,26 +153,6 @@ class ArtUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    ArtUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -441,10 +411,11 @@ class ArtUiApp final : public action_common::OneUiAppBase,
       card.Add(sub);
       grid.Add(card);
     }
+    grid.SetProperty(Dali::Actor::Property::NAME, "art.gallery.grid");
     browse_col_.Add(grid);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !canvas_col_ || !browse_col_) return;
     RebuildTabs();
     const auto cur = model_->GetCurrent();
@@ -460,30 +431,14 @@ class ArtUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"art.featured.frame",
-                             "",
-                             "Frame",
-                             "Featured artwork display canvas with matte",
-                             {24, 96, 440, 360},
-                             {24, 96, 440, 360},
-                             true,
-                             true,
-                             cur ? cur->title : "None",
-                             "image",
-                             cur ? cur->id : "",
-                             ""});
-    ViewRegistry().Register({"art.gallery.grid",
-                             "",
-                             "Grid",
-                             "Art Store gallery and favorites grid",
-                             {480, 96, 520, 500},
-                             {480, 96, 520, 500},
-                             false,
-                             true,
-                             active_tab_,
-                             "grid",
-                             std::to_string(favs),
-                             ""});
+    AnnotateView(canvas_col_.FindChildByName("art.featured.frame"),
+                 {"art.featured.frame", "Frame",
+                  "Featured artwork display canvas with matte",
+                  cur ? cur->title : "None", "image", cur ? cur->id : ""});
+    AnnotateView(
+        browse_col_.FindChildByName("art.gallery.grid"),
+        {"art.gallery.grid", "Grid", "Art Store gallery and favorites grid",
+         active_tab_, "grid", std::to_string(favs)});
   }
 
   std::unique_ptr<art_domain::ArtModel> model_;
@@ -493,8 +448,6 @@ class ArtUiApp final : public action_common::OneUiAppBase,
   StackLayout canvas_col_;
   StackLayout browse_col_;
   std::string active_tab_ = "gallery";
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

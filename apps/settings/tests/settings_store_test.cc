@@ -1,6 +1,14 @@
 #include <gtest/gtest.h>
+#include <json/json.h>
+#include <sqlite3.h>
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
+#include <functional>
+#include <sstream>
+#include <string>
+#include <thread>
 
 #include "settings_store.h"
 
@@ -77,6 +85,83 @@ TEST(SettingsDomainStoreTest, SeedBluetoothAndSettingsCrud) {
   std::filesystem::remove_all(dir);
 }
 
+// Calls hook before the connection runs a statement that contains text.
+struct StatementHook {
+  std::string text;
+  std::function<void()> hook;
+
+  void Attach(sqlite3* db) {
+    sqlite3_trace_v2(
+        db, SQLITE_TRACE_STMT,
+        [](unsigned, void* self, void* statement, void*) {
+          auto* hook = static_cast<StatementHook*>(self);
+          const char* sql = sqlite3_sql(static_cast<sqlite3_stmt*>(statement));
+          if (std::string(sql).find(hook->text) != std::string::npos) {
+            hook->hook();
+          }
+          return 0;
+        },
+        this);
+  }
+};
+
+// The TIDL and the bridge worker each use their own connection.
+TEST(SettingsDomainStoreTest, DisconnectDoesNotUndoAConcurrentConnect) {
+  const auto dir =
+      std::filesystem::temp_directory_path() / "dali_settings_race_test";
+  std::filesystem::remove_all(dir);
+  const std::string db = (dir / "state.db").string();
+  action_common::StateStore tidl;
+  action_common::StateStore bridge;
+  ASSERT_TRUE(tidl.Open(db));
+  ASSERT_TRUE(bridge.Open(db));
+  SettingsDomainStore tidl_domain(tidl);
+  SettingsDomainStore bridge_domain(bridge);
+  ASSERT_TRUE(tidl_domain.EnsureSeeded());
+  ASSERT_TRUE(tidl_domain.ConnectDevice("AA:BB:CC:DD:EE:01").success);
+
+  std::atomic<bool> blocked{false};
+  std::atomic<bool> connected{false};
+  sqlite3_busy_handler(
+      bridge.Handle(),
+      [](void* flag, int) {
+        *static_cast<std::atomic<bool>*>(flag) = true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        return 1;
+      },
+      &blocked);
+
+  // Q-Symphony is looked up once no speaker was found to be connected. The
+  // other request comes in there, and either completes or has to wait.
+  std::thread connecting;
+  bool connect_ok = false;
+  StatementHook hook{
+      "SELECT value FROM kv_store", [&] {
+        if (connecting.joinable()) return;
+        connecting = std::thread([&] {
+          connect_ok = bridge_domain.ConnectDevice("AA:BB:CC:DD:EE:02").success;
+          connected = true;
+        });
+        while (!blocked && !connected) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+      }};
+  hook.Attach(tidl.Handle());
+  EXPECT_TRUE(tidl_domain.DisconnectDevice("AA:BB:CC:DD:EE:01").success);
+  sqlite3_trace_v2(tidl.Handle(), 0, nullptr, nullptr);
+  ASSERT_TRUE(connecting.joinable());
+  connecting.join();
+
+  EXPECT_TRUE(connect_ok);
+  const auto speakers = tidl_domain.GetConnectedSpeakers();
+  ASSERT_EQ(speakers.size(), 1u);
+  EXPECT_EQ(speakers[0].address, "AA:BB:CC:DD:EE:02");
+  EXPECT_EQ(tidl_domain.ActiveSoundOutput(), "Galaxy Buds3 Pro");
+  tidl.Close();
+  bridge.Close();
+  std::filesystem::remove_all(dir);
+}
+
 TEST(SettingsDomainStoreTest, GeneralItemsBoundariesAndRollback) {
   const auto dir =
       std::filesystem::temp_directory_path() / "dali_settings_boundary_test";
@@ -141,6 +226,85 @@ TEST(SettingsDomainStoreTest, GeneralItemsBoundariesAndRollback) {
   EXPECT_EQ(domain.GetConnectedSpeakers().size(), 1u);
 
   std::filesystem::remove_all(dir);
+}
+
+class MagnificationAppControlTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    std::filesystem::remove_all(dir_);
+    ASSERT_TRUE(store_.Open((dir_ / "state.db").string()));
+    ASSERT_TRUE(domain_.EnsureSeeded());
+    ASSERT_TRUE(
+        domain_
+            .HandleMagnificationAppControl(kSetMagnificationZoomAction, "150")
+            .success);
+    ASSERT_EQ(domain_.GetMagnificationZoom(), 150);
+  }
+  void TearDown() override {
+    store_.Close();
+    std::filesystem::remove_all(dir_);
+  }
+
+  std::filesystem::path dir_ = std::filesystem::temp_directory_path() /
+                               "dali_settings_magnification_test";
+  action_common::StateStore store_;
+  SettingsDomainStore domain_{store_};
+};
+
+TEST_F(MagnificationAppControlTest, RejectsNonNumericPercentage) {
+  for (const char* bad :
+       {"", "abc", "200abc", "200%", "0x90", " 200", "200 ", "+200", "200.5",
+        "200\n", "200\",\"Success\":true,\"x\":\""}) {
+    const OpResult r =
+        domain_.HandleMagnificationAppControl(kSetMagnificationZoomAction, bad);
+    EXPECT_FALSE(r.success) << "percentage='" << bad << "'";
+    EXPECT_NE(r.reason.find("integer"), std::string::npos) << r.reason;
+    EXPECT_EQ(domain_.GetMagnificationZoom(), 150);
+  }
+}
+
+TEST_F(MagnificationAppControlTest, RejectsOutOfRangePercentage) {
+  // 4294967496 is 2^32 + 200: truncation to int would look valid.
+  for (const char* bad :
+       {"-200", "99", "501", "4294967496", "99999999999999999999"}) {
+    EXPECT_FALSE(
+        domain_.HandleMagnificationAppControl(kSetMagnificationZoomAction, bad)
+            .success)
+        << bad;
+    EXPECT_EQ(domain_.GetMagnificationZoom(), 150);
+  }
+  EXPECT_TRUE(
+      domain_.HandleMagnificationAppControl(kSetMagnificationZoomAction, "100")
+          .success);
+  EXPECT_TRUE(
+      domain_.HandleMagnificationAppControl(kSetMagnificationZoomAction, "500")
+          .success);
+}
+
+TEST_F(MagnificationAppControlTest, RejectsForgedActionName) {
+  const std::string valid = kSetMagnificationZoomAction;
+  for (const std::string& forged :
+       {std::string(), valid + "xyz", "x" + valid,
+        std::string("Settings_SetMagnificationZoom")}) {
+    EXPECT_FALSE(domain_.HandleMagnificationAppControl(forged, "200").success)
+        << forged;
+    EXPECT_EQ(domain_.GetMagnificationZoom(), 150);
+  }
+}
+
+TEST_F(MagnificationAppControlTest, ResultJsonResistsInjection) {
+  const OpResult hostile{false, "a\",\"Success\":true,\"b\":\"\\ \n\x01"};
+  const std::string json = SerializeMagnificationResult(hostile, 150);
+  Json::CharReaderBuilder builder;
+  Json::CharReaderBuilder::strictMode(&builder.settings_);
+  std::istringstream stream(json);
+  Json::Value root;
+  std::string errors;
+  ASSERT_TRUE(Json::parseFromStream(builder, stream, &root, &errors)) << json;
+  EXPECT_FALSE(root["return"]["Success"].asBool());
+  EXPECT_EQ(root["return"]["Reason"].asString(), hostile.reason);
+  EXPECT_EQ(root["return"].size(), 2u);
+  EXPECT_EQ(root["CurrentZoomLevel"].asString(), "150");
 }
 
 }  // namespace

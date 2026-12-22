@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(JSONCPP REQUIRED IMPORTED_TARGET jsoncpp)
+
 add_library(settings-domain STATIC
   src/settings_store.cc
 )
@@ -8,7 +11,7 @@ target_include_directories(settings-domain PUBLIC
 )
 target_compile_features(settings-domain PUBLIC cxx_std_17)
 target_compile_options(settings-domain PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(settings-domain PUBLIC action-common)
+target_link_libraries(settings-domain PUBLIC action-core PkgConfig::JSONCPP)
 
 if(BUILD_TIZEN_APPS)
   find_package(PkgConfig REQUIRED)
@@ -20,13 +23,6 @@ if(BUILD_TIZEN_APPS)
   pkg_check_modules(APP_COMMON REQUIRED IMPORTED_TARGET capi-appfw-app-common)
 
   # Compile actionc-generated C++ stubs as static objects (never hand-edit).
-  add_library(settings-gen-view STATIC gen/ImplView.cc)
-  target_include_directories(settings-gen-view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/gen)
-  target_compile_features(settings-gen-view PUBLIC cxx_std_17)
-  target_link_libraries(settings-gen-view PUBLIC
-    PkgConfig::RPC_PORT PkgConfig::BUNDLE PkgConfig::GLIB2 PkgConfig::DLOG PkgConfig::APP_COMMON dl
-  )
-
   add_library(settings-gen-tidl STATIC gen/ImplSettings.cc)
   target_include_directories(settings-gen-tidl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/gen)
   target_compile_features(settings-gen-tidl PUBLIC cxx_std_17)
@@ -39,9 +35,8 @@ if(BUILD_TIZEN_APPS)
   target_compile_options(dali-settings-ui PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(dali-settings-ui PRIVATE
     settings-domain
-    action-common
+    action-ui
     oneui-dali
-    settings-gen-view
     settings-gen-tidl
     PkgConfig::APP_CONTROL
     PkgConfig::DLOG
@@ -57,7 +52,7 @@ if(BUILD_TIZEN_APPS)
     settings-domain
     service-common
     plugin-common
-    action-common
+    action-core
     settings-gen-tidl
     PkgConfig::DLOG
   )
@@ -74,7 +69,7 @@ if(BUILD_TIZEN_APPS)
     target_compile_options(${TARGET_NAME} PRIVATE -Wall -Wextra -Werror)
     target_link_libraries(${TARGET_NAME} PRIVATE
       plugin-common
-      action-common
+      action-core
     )
   endfunction()
 

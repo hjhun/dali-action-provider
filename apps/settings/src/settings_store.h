@@ -37,6 +37,13 @@ struct OpResult {
   std::string reason;
 };
 
+constexpr const char* kSetMagnificationZoomAction =
+    "Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom";
+
+// Builds the __K_ACTION_RESULT JSON of SetMagnificationZoom.
+std::string SerializeMagnificationResult(const OpResult& result,
+                                         int current_zoom);
+
 // Shared SQLite WAL domain store backing org.tizen.settings UI app,
 // Service app, and bundled plugin .so libraries.
 class SettingsDomainStore {
@@ -65,6 +72,9 @@ class SettingsDomainStore {
   int GetMagnificationZoom() const;
   bool IsMagnificationEnabled() const;
   OpResult SetMagnificationZoom(int percentage);
+  // Entry point for the AppControl action. Both arguments are untrusted text.
+  OpResult HandleMagnificationAppControl(const std::string& action_name,
+                                         const std::string& percentage);
 
   // Network / Wi-Fi / Q-Symphony speakers
   OpResult ConnectWifiSpeaker(int speaker_id, std::string& sound_output_out);

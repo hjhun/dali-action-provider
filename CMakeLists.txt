@@ -5,6 +5,19 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# Everything is linked statically into plugin .so files that run in the
+# launcher process: export only what is marked (TIZEN_ACTION_EXECUTE), and
+# keep neither unused code nor unused DT_NEEDED entries.
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+add_compile_options(-ffunction-sections -fdata-sections)
+add_link_options(
+  -Wl,--as-needed
+  -Wl,--gc-sections
+  -Wl,--exclude-libs,ALL
+)
+
 option(BUILD_TESTING "Build GTest unit tests" OFF)
 option(BUILD_TIZEN_APPS "Build Tizen UI/Service/Plugin targets" ON)
 
@@ -18,9 +31,8 @@ if(BUILD_TESTING)
   endif()
 endif()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ActionCodegen.cmake)
-
 add_subdirectory(shared/oneui-dali)
+add_subdirectory(shared/view-gen)
 add_subdirectory(shared/action-common)
 add_subdirectory(shared/service-common)
 add_subdirectory(shared/plugin-common)

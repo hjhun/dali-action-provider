@@ -5,12 +5,17 @@
 ## 빌드 및 설치 방법
 
 ```bash
-python3 scripts/package_catalog_rpk.py \
-  --catalog-dir /home/hjhun/samba/agent/workspace/tizen-action/default-actions \
-  --output /home/hjhun/samba/agent/tmpdir/T1219-6/org.tizen.action-catalog.rpk \
-  --scratch-dir /home/hjhun/samba/agent/tmpdir/T1219-6
+# 값은 환경에 맞게 바꿉니다. ACTION_CATALOG_DIR의 기본값은
+# ~/samba/agent/workspace/tizen-action/default-actions 입니다.
+export ACTION_CATALOG_DIR=/path/to/tizen-action/default-actions
+OUT=/path/to/output
+SCRATCH=/path/to/scratch
 
-python3 scripts/verify_ornn.py install /home/hjhun/samba/agent/tmpdir/T1219-6/org.tizen.action-catalog.rpk
+python3 scripts/package_catalog_rpk.py \
+  --output "$OUT/org.tizen.action-catalog.rpk" \
+  --scratch-dir "$SCRATCH"
+
+python3 scripts/verify_ornn.py install "$OUT/org.tizen.action-catalog.rpk"
 ```
 
 - 기본 패키지 ID: `org.tizen.action-catalog`

@@ -63,12 +63,12 @@ class TidlWorkerHost {
   // installer throws, or it returns nullptr.
   bool Install(const Installer& installer);
 
-  // Releases bindings on the worker thread, closes the worker StateStore and
-  // joins the worker. Safe to call repeatedly.
+  // Owner thread only. Releases bindings on the worker thread, closes the
+  // worker StateStore and joins the worker. Safe to call repeatedly.
   void Stop();
 
   bool IsRunning() const { return worker_.IsRunning(); }
-  TizenCoreWorker& Worker() { return worker_; }
+  const TizenCoreWorker& Worker() const { return worker_; }
 
  private:
   TizenCoreWorker worker_;

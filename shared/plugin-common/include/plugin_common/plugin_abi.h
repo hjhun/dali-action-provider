@@ -5,8 +5,6 @@
 #include <functional>
 #include <string>
 
-#include "action_common/state_store.h"
-
 namespace plugin_common {
 
 struct PluginRequest {
@@ -41,13 +39,9 @@ std::string SerializePluginResponse(const PluginResponse& response);
 
 // Safe C ABI entry-point helper: parses JSON, dispatches to handler, catches
 // exceptions, allocates *result with strdup() (caller frees with free()).
-// Returns 0 on success, -1 on protocol/dispatch failure.
+// Returns 0 on success, -1 on protocol/dispatch failure. *result is null only
+// when there is no memory for the response, which also returns -1.
 int ExecutePluginAction(const char* action_model_json, char** result,
                         const PluginDispatchFn& handler);
-
-// Opens the shared package SQLite WAL StateStore for a bundled plugin .so.
-bool OpenPackageStateStore(action_common::StateStore& store,
-                           const std::string& package_id,
-                           const std::string& db_filename = "state.db");
 
 }  // namespace plugin_common

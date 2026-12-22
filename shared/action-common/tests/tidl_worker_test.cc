@@ -1,8 +1,19 @@
+#include <dlfcn.h>
 #include <glib.h>
 #include <gtest/gtest.h>
+#include <linux/futex.h>
+#include <malloc.h>
+#include <sys/syscall.h>
+#include <tizen_core.h>
+#include <unistd.h>
 
 #include <atomic>
+#include <chrono>
+#include <cstdarg>
+#include <cstdlib>
 #include <filesystem>
+#include <functional>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -12,9 +23,276 @@
 #include "action_common/state_store.h"
 #include "action_common/tidl_worker_host.h"
 #include "action_common/tizen_core_worker.h"
+#include "action_common/trace_log.h"
+#include "tizen_core_worker_test_hooks.h"
+
+namespace {
+
+// Fault injection: this executable's definitions take precedence over
+// libtizen-core for the statically linked worker under test.
+std::function<bool()> add_idle_fails;  // Called on the enqueueing thread.
+std::atomic<int> destroyed_tasks{0};
+// Progress of the worker, reported by its test hooks.
+std::atomic<bool> sync_job_queued{false};
+std::atomic<bool> sync_job_dropped{false};
+std::atomic<bool> deferred_stop_done{false};
+// Keeps InvokeSync() from handling the loss of its job.
+std::atomic<bool> hold_dropped_sync_job{false};
+
+template <typename Fn>
+Fn* RealSymbol(const char* name) {
+  return reinterpret_cast<Fn*>(dlsym(RTLD_NEXT, name));
+}
+
+}  // namespace
+
+extern "C" int tizen_core_add_idle_job(tizen_core_h core,
+                                       tizen_core_task_cb callback,
+                                       void* user_data,
+                                       tizen_core_source_h* source) {
+  if (add_idle_fails && add_idle_fails()) return TIZEN_CORE_ERROR_OUT_OF_MEMORY;
+  static auto* real =
+      RealSymbol<decltype(tizen_core_add_idle_job)>("tizen_core_add_idle_job");
+  return real(core, callback, user_data, source);
+}
+
+extern "C" int tizen_core_task_destroy(tizen_core_task_h task) {
+  static auto* real =
+      RealSymbol<decltype(tizen_core_task_destroy)>("tizen_core_task_destroy");
+  const int ret = real(task);
+  ++destroyed_tasks;
+  return ret;
+}
+
+namespace action_common::test_hooks {
+
+void OnSyncJobQueued() { sync_job_queued = true; }
+
+void OnSyncJobDropped() {
+  sync_job_dropped = true;
+  while (hold_dropped_sync_job) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+}
+
+void OnDeferredStopDone() { deferred_stop_done = true; }
+
+}  // namespace action_common::test_hooks
 
 namespace action_common {
 namespace {
+
+template <typename Predicate>
+bool WaitUntil(Predicate done, int timeout_ms = 3000) {
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+  while (!done()) {
+    if (std::chrono::steady_clock::now() > deadline) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  return true;
+}
+
+// Bounds a death test child: alarm() does not end it, because tizen-core may
+// leave SIGALRM blocked.
+void ExitAfter(std::chrono::seconds limit) {
+  std::thread([limit] {
+    std::this_thread::sleep_for(limit);
+    std::_Exit(9);
+  }).detach();
+}
+
+// Fails the given number of tizen_core_add_idle_job() calls. The first one is
+// held inside the call until Release().
+class IdleFault {
+ public:
+  explicit IdleFault(int failures) : remaining_(failures) {
+    add_idle_fails = [this] {
+      if (remaining_.fetch_sub(1) <= 0) return false;
+      entered_ = true;
+      WaitUntil([this] { return released_.load(); });
+      return true;
+    };
+  }
+  ~IdleFault() { add_idle_fails = nullptr; }
+  bool Entered() const { return entered_; }
+  void Release() { released_ = true; }
+
+ private:
+  std::atomic<int> remaining_;
+  std::atomic<bool> entered_{false};
+  std::atomic<bool> released_{false};
+};
+
+TEST(TizenCoreWorkerFaultTest, EveryAcceptedJobRunsExactlyOnce) {
+  TizenCoreWorker worker("tidl-fault");
+  ASSERT_TRUE(worker.Start());
+  constexpr int kPosts = 3;
+  std::atomic<int> runs[kPosts] = {};
+  std::atomic<bool> accepted[kPosts] = {};
+  std::atomic<int> sync_runs{0};
+  std::atomic<bool> sync_ok{false};
+  const auto post = [&](int i) {
+    accepted[i] = worker.Post([&runs, i] { ++runs[i]; });
+  };
+  {
+    IdleFault fault(2);
+    std::atomic<bool> first_done{false};
+    std::thread first([&] {
+      post(0);
+      first_done = true;
+    });
+    // The others arrive while the first one is still being scheduled.
+    ASSERT_TRUE(WaitUntil([&] { return fault.Entered() || first_done; }));
+    post(1);
+    std::thread waiter(
+        [&] { sync_ok = worker.InvokeSync([&sync_runs] { ++sync_runs; }); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    fault.Release();
+    first.join();
+    waiter.join();
+    post(2);
+    EXPECT_TRUE(accepted[1]);
+    // No later Post() or Stop() is needed to get them going.
+    WaitUntil([&] { return runs[1] == 1 && runs[2] == 1; }, 1000);
+    for (int i = 0; i < kPosts; ++i) {
+      EXPECT_EQ(runs[i], accepted[i] ? 1 : 0) << "job " << i;
+    }
+  }
+  worker.Stop();
+  for (int i = 0; i < kPosts; ++i) {
+    EXPECT_EQ(runs[i], accepted[i] ? 1 : 0) << "job " << i;
+  }
+  EXPECT_TRUE(sync_ok);
+  EXPECT_EQ(sync_runs, 1);
+}
+
+// The child of a "fast" death test is a fork of this process, in which other
+// tests may have run before, for example with --gtest_repeat.
+class WorkerDeathTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    // A task thread may outlive tizen_core_task_destroy() for a moment. A fork
+    // at that time could copy a lock that nobody releases in the child.
+    ASSERT_TRUE(WaitUntil([] {
+      const std::filesystem::directory_iterator threads("/proc/self/task");
+      return std::distance(begin(threads), end(threads)) == 1;
+    }));
+    // The other tests run the hooks too.
+    sync_job_queued = false;
+    sync_job_dropped = false;
+    deferred_stop_done = false;
+    hold_dropped_sync_job = false;
+    destroyed_tasks = 0;
+  }
+};
+
+using TizenCoreWorkerFaultDeathTest = WorkerDeathTest;
+using TidlWorkerHostDeathTest = WorkerDeathTest;
+
+TEST_F(TizenCoreWorkerFaultDeathTest, CaptureOfAPostMayStopTheWorker) {
+  GTEST_FLAG_SET(death_test_style, "fast");
+  EXPECT_EXIT(
+      {
+        ExitAfter(std::chrono::seconds(5));
+        TizenCoreWorker worker("tidl-fault-stop");
+        const auto post_stopper = [&worker] {
+          return worker.Post(
+              [stopper = std::shared_ptr<void>(
+                   nullptr, [&worker](void*) { worker.Stop(); })] {});
+        };
+        if (!worker.Start()) std::exit(2);
+        {
+          IdleFault fault(1);
+          fault.Release();
+          post_stopper();
+        }
+        worker.Stop();
+        if (worker.IsRunning()) std::exit(3);
+        // Rejected: the capture is released on this thread.
+        if (post_stopper()) std::exit(4);
+        std::exit(0);
+      },
+      ::testing::ExitedWithCode(0), "");
+}
+
+TEST(TizenCoreWorkerFaultTest, FailedStartCanBeRepeated) {
+  TizenCoreWorker worker("tidl-fault-start");
+  {
+    IdleFault fault(1);
+    fault.Release();
+    EXPECT_FALSE(worker.Start());
+  }
+  EXPECT_FALSE(worker.IsRunning());
+  EXPECT_FALSE(worker.Post([] {}));
+  ASSERT_TRUE(worker.Start());
+  EXPECT_TRUE(worker.InvokeSync([] {}));
+  worker.Stop();
+}
+
+// The caller of a dropped job handles the loss only after the helper thread has
+// released the worker, and must not touch what is gone by then.
+TEST_F(TizenCoreWorkerFaultDeathTest, DroppedSyncCallerOutlivesTheWorker) {
+  GTEST_FLAG_SET(death_test_style, "fast");
+  EXPECT_EXIT(
+      {
+        ExitAfter(std::chrono::seconds(10));
+        mallopt(M_PERTURB, 0x5a);  // Makes a use of freed memory visible.
+        const std::string name = "tidl-destroyed-while-a-caller-waits";
+        std::atomic<bool> traced{false};
+        SetTraceSink(
+            [&](TraceLevel, const std::string&, const std::string& line) {
+              if (line.find("sync_job_dropped") != std::string::npos &&
+                  line.find(name) != std::string::npos) {
+                traced = true;
+              }
+            });
+        auto worker = std::make_unique<TizenCoreWorker>(name);
+        if (!worker->Start()) std::_Exit(2);
+        hold_dropped_sync_job = true;
+        std::atomic<bool> gate{false};
+        worker->Post([&] {
+          WaitUntil([&] { return gate.load(); });
+          worker.reset();
+        });
+        bool ok = true;
+        std::thread waiting(
+            [&, target = worker.get()] { ok = target->InvokeSync([] {}); });
+        if (!WaitUntil([] { return sync_job_queued.load(); })) std::_Exit(3);
+        gate = true;
+        if (!WaitUntil([] { return sync_job_dropped && deferred_stop_done; })) {
+          std::_Exit(4);
+        }
+        hold_dropped_sync_job = false;
+        waiting.join();
+        std::_Exit(ok ? 5 : traced ? 0 : 6);
+      },
+      ::testing::ExitedWithCode(0), "");
+}
+
+TEST_F(TizenCoreWorkerFaultDeathTest, DestructionOnWorkerThreadReleasesTask) {
+  GTEST_FLAG_SET(death_test_style, "fast");
+  EXPECT_EXIT(
+      {
+        ExitAfter(std::chrono::seconds(10));
+        auto worker = std::make_unique<TizenCoreWorker>("tidl-self-destroy");
+        if (!worker->Start()) std::exit(2);
+        destroyed_tasks = 0;
+        std::atomic<bool> gate{false};
+        std::atomic<bool> pending_ran{false};
+        worker->Post([&] {
+          WaitUntil([&] { return gate.load(); });
+          worker.reset();
+        });
+        worker->Post([&] { pending_ran = true; });
+        gate = true;
+        if (!WaitUntil([] { return destroyed_tasks.load() == 1; })) {
+          std::_Exit(4);
+        }
+        std::_Exit(pending_ran ? 5 : 0);
+      },
+      ::testing::ExitedWithCode(0), "");
+}
 
 std::string FreshDbPath(const std::string& name) {
   const auto dir = std::filesystem::temp_directory_path() / name;
@@ -172,6 +450,69 @@ TEST(TidlWorkerHostTest, InstallsAndReleasesBindingsOnWorker) {
   std::filesystem::remove_all(std::filesystem::path(db).parent_path());
 }
 
+TEST(TidlWorkerHostTest, ReleasesBindingsOnWorkerWhenSchedulingFails) {
+  const std::string db = FreshDbPath("dali_tidl_host_fault_test");
+  TidlWorkerHost host("tidl-host-fault");
+  for (int round = 0; round < 2; ++round) {
+    SCOPED_TRACE(round);
+    ASSERT_TRUE(host.Start(db));
+    std::thread::id released_on;
+    std::vector<int> release_order;
+    StateStore* worker_store = nullptr;
+    for (int id = 1; id <= 3; ++id) {
+      ASSERT_TRUE(host.Install([&, id](StateStore& store) {
+        worker_store = &store;
+        return std::make_shared<ReleaseProbe>(&released_on, &release_order, id);
+      }));
+    }
+    const std::thread::id worker_thread = host.Worker().ThreadId();
+    {
+      IdleFault fault(1);
+      fault.Release();
+      host.Stop();
+    }
+    EXPECT_EQ(release_order, (std::vector<int>{3, 2, 1}));
+    EXPECT_EQ(released_on, worker_thread);
+    EXPECT_FALSE(worker_store->IsOpen());
+    if (HasFailure()) break;  // Bindings refer to this scope.
+  }
+  std::filesystem::remove_all(std::filesystem::path(db).parent_path());
+}
+
+TEST_F(TidlWorkerHostDeathTest, DestructionOnWorkerThreadReleasesBindings) {
+  GTEST_FLAG_SET(death_test_style, "fast");
+  const std::string db = FreshDbPath("dali_tidl_host_self_destroy_test");
+  EXPECT_EXIT(
+      {
+        ExitAfter(std::chrono::seconds(10));
+        static std::unique_ptr<TidlWorkerHost> host;
+        host = std::make_unique<TidlWorkerHost>("tidl-host-self");
+        if (!host->Start(db)) std::exit(2);
+        destroyed_tasks = 0;
+        std::thread::id released_on;
+        std::vector<int> order;
+        host->Install([&](StateStore&) {
+          GSource* source = g_timeout_source_new(20);
+          g_source_set_callback(
+              source,
+              [](gpointer) -> gboolean {
+                host.reset();
+                return G_SOURCE_REMOVE;
+              },
+              nullptr, nullptr);
+          g_source_attach(source, g_main_context_get_thread_default());
+          g_source_unref(source);
+          return std::make_shared<ReleaseProbe>(&released_on, &order, 1);
+        });
+        if (!WaitUntil([] { return destroyed_tasks.load() == 1; })) {
+          std::_Exit(4);
+        }
+        std::_Exit(order.size() == 1 ? 0 : 5);
+      },
+      ::testing::ExitedWithCode(0), "");
+  std::filesystem::remove_all(std::filesystem::path(db).parent_path());
+}
+
 TEST(TidlWorkerHostTest, RejectsFailedInstallers) {
   const std::string db = FreshDbPath("dali_tidl_host_fail_test");
   TidlWorkerHost host("tidl-host-fail");
@@ -211,19 +552,21 @@ TEST(TidlWorkerHostTest, WorkerAndMainConnectionsWriteConcurrently) {
 
   constexpr int kWrites = 150;
   std::atomic<int> worker_ok{0};
-  for (int i = 0; i < kWrites; ++i) {
-    host.Worker().Post([&, i] {
-      if (worker_store->SetValue("w." + std::to_string(i), "worker")) {
-        ++worker_ok;
+  std::thread installer([&] {
+    host.Install([&](StateStore& store) {
+      for (int i = 0; i < kWrites; ++i) {
+        if (store.SetValue("w." + std::to_string(i), "worker")) ++worker_ok;
       }
+      return std::make_shared<int>(0);
     });
-  }
+  });
   int main_ok = 0;
   for (int i = 0; i < kWrites; ++i) {
     if (main_store.SetValue("m." + std::to_string(i), "main")) {
       ++main_ok;
     }
   }
+  installer.join();
   host.Stop();
 
   EXPECT_EQ(main_ok, kWrites);

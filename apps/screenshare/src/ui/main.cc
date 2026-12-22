@@ -6,21 +6,19 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/screenshare_model.h"
 #include "oneui_dali/components.h"
 #include "provider/screenshare_fg_provider.h"
-#include "provider/screenshare_view_provider.h"
 
 namespace {
 
@@ -56,12 +54,9 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
  public:
   ScreenShareUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~ScreenShareUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -124,7 +119,7 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
       auto& model = set->Keep(
           std::make_unique<screenshare_domain::ScreenshareModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(std::make_shared<screenshare_domain::ScreenshareViewFactory>(
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
               ViewRegistry()));
       set->Keep(std::make_unique<
                     rpc_port::implscreenshare::stub::TizenActionScreenShare>())
@@ -147,35 +142,10 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    ScreenShareUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -216,7 +186,7 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
     return pill;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !main_col_ || !side_col_ || !activity_card_) return;
     const auto s = model_->GetSessionSnapshot();
 
@@ -416,42 +386,17 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"screenshare.source.card",
-                             "",
-                             "Card",
-                             "Connected mirror source card with cast controls",
-                             {24, 96, 580, 340},
-                             {24, 96, 580, 340},
-                             true,
-                             true,
-                             s.active ? s.sender_name : "Idle",
-                             "region",
-                             s.state,
-                             ""});
-    ViewRegistry().Register({"screenshare.sources.list",
-                             "",
-                             "List",
-                             "Available Smart View casting sources",
-                             {620, 180, 380, 260},
-                             {620, 180, 380, 260},
-                             false,
-                             true,
-                             "Available Sources",
-                             "list",
-                             std::to_string(model_->Presets().size()),
-                             ""});
-    ViewRegistry().Register({"screenshare.activity.card",
-                             "",
-                             "List",
-                             "Recent ScreenShare action activity",
-                             {24, 460, 976, 180},
-                             {24, 460, 976, 180},
-                             false,
-                             true,
-                             "Session Activity",
-                             "list",
-                             std::to_string(model_->ActionCount()),
-                             ""});
+    AnnotateView(hero, {"screenshare.source.card", "Card",
+                        "Connected mirror source card with cast controls",
+                        s.active ? s.sender_name : "Idle", "region", s.state});
+    AnnotateView(sources_card.Root(),
+                 {"screenshare.sources.list", "List",
+                  "Available Smart View casting sources", "Available Sources",
+                  "list", std::to_string(model_->Presets().size())});
+    AnnotateView(activity_card_->Root(),
+                 {"screenshare.activity.card", "List",
+                  "Recent ScreenShare action activity", "Session Activity",
+                  "list", std::to_string(model_->ActionCount())});
   }
 
   std::unique_ptr<screenshare_domain::ScreenshareModel> model_;
@@ -460,8 +405,6 @@ class ScreenShareUiApp final : public action_common::OneUiAppBase,
   StackLayout main_col_;
   StackLayout side_col_;
   std::unique_ptr<oneui_dali::OneUiCard> activity_card_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

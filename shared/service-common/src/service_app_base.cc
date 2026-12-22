@@ -1,15 +1,44 @@
 #include "service_common/service_app_base.h"
 
-#include "action_common/oneui_app_base.h"
+#include <charconv>
+#include <cstdlib>
+#include <cstring>
+
+#include "action_common/state_db_path.h"
 #include "action_common/trace_log.h"
+#include "service_common/context_activity.h"
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
-#include <app_common.h>
 #include <dlog.h>
+
+#include "action_common/app_data_path.h"
 #endif
 
 namespace service_common {
 namespace {
+
+std::chrono::milliseconds IdleTimeout(std::chrono::milliseconds fallback) {
+  const char* text = std::getenv(kServiceIdleTimeoutEnv);
+  if (text == nullptr) return fallback;
+  int value = 0;
+  const char* end = text + std::strlen(text);
+  const auto parsed = std::from_chars(text, end, value);
+  if (parsed.ec != std::errc() || parsed.ptr != end || value < 0) {
+    action_common::TraceWarnErr("svc_idle_err", kServiceIdleTimeoutEnv,
+                                "invalid_timeout");
+    return fallback;
+  }
+  return std::chrono::milliseconds(value);
+}
+
+// Host builds have no application data directory.
+std::string DataPath() {
+#ifdef SERVICE_COMMON_WITH_TIZEN
+  return action_common::AppDataPath();
+#else
+  return {};
+#endif
+}
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
 constexpr const char* kLogTag = "ONEUI_SVC_BASE";
@@ -64,8 +93,13 @@ void CbRegionChanged(app_event_info_h info, void* user_data) {
 
 }  // namespace
 
-ServiceAppBase::ServiceAppBase(std::string package_id)
-    : package_id_(std::move(package_id)) {
+ServiceAppBase::ServiceAppBase(std::string package_id,
+                               std::chrono::milliseconds idle_timeout)
+    : package_id_(std::move(package_id)),
+      idle_timer_(IdleTimeout(idle_timeout), [this] {
+        action_common::TraceOk("svc_idle_exit", package_id_, "");
+        OnIdle();
+      }) {
   action_common::SetTraceAppId(package_id_);
 }
 
@@ -80,10 +114,9 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   if (state_ == ServiceLifecycleState::kCreated) {
     return true;
   }
-  const std::string db_path =
-      db_path_override.empty()
-          ? action_common::ResolveSharedStateDbPath(package_id_)
-          : db_path_override;
+  const std::string db_path = db_path_override.empty()
+                                  ? action_common::SharedStateDbPath(DataPath())
+                                  : db_path_override;
   if (!state_store_.Open(db_path)) {
     action_common::TraceErr("state_reload_err", "state.db",
                             state_store_.LastError());
@@ -97,7 +130,7 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   }
   action_common::TraceOk("state_reload_ok", "state.db",
                          "gen=" + std::to_string(state_store_.Generation()));
-  if (!ipc_host_.Start(db_path)) {
+  if (!StartWorker(ipc_host_, db_path)) {
     ReleaseResources();
     action_common::TraceErr("svc_created", package_id_,
                             "ipc_worker_start_failed");
@@ -115,7 +148,17 @@ bool ServiceAppBase::HandleCreate(const std::string& db_path_override) {
   state_ = ServiceLifecycleState::kCreated;
   action_common::TraceOk("svc_created", package_id_,
                          "gen=" + std::to_string(state_store_.Generation()));
+  idle_timer_.Start();
   return true;
+}
+
+bool ServiceAppBase::StartWorker(action_common::TidlWorkerHost& host,
+                                 const std::string& db_path) {
+  if (host.IsRunning()) return true;
+  return host.Start(db_path) &&
+         host.Install([this](action_common::StateStore&) {
+           return std::make_shared<ContextActivity>(idle_timer_);
+         });
 }
 
 bool ServiceAppBase::InstallTidlBindings(
@@ -128,9 +171,15 @@ bool ServiceAppBase::EnablePluginBridge(PluginHandlerFactory factory,
   if (!factory) {
     return false;
   }
+  // The bridge does blocking reads; its own worker keeps them off the stubs.
+  if (!StartWorker(bridge_host_, state_store_.Path())) {
+    action_common::TraceErr("plugin_ipc_err", "bridge",
+                            "bridge_worker_start_failed");
+    return false;
+  }
   const bool ok =
-      ipc_host_.Install([&](action_common::StateStore& worker_store)
-                            -> action_common::TidlWorkerHost::Bindings {
+      bridge_host_.Install([&](action_common::StateStore& worker_store)
+                               -> action_common::TidlWorkerHost::Bindings {
         auto server = std::make_shared<PluginBridgeServer>(
             factory(worker_store), std::move(port_name));
         if (!server->Start()) {
@@ -142,7 +191,17 @@ bool ServiceAppBase::EnablePluginBridge(PluginHandlerFactory factory,
   return ok;
 }
 
+void ServiceAppBase::OnIdle() {
+#ifdef SERVICE_COMMON_WITH_TIZEN
+  dlog_print(DLOG_INFO, kLogTag, "%s: no request, exiting",
+             package_id_.c_str());
+  service_app_exit();
+#endif
+}
+
 void ServiceAppBase::ReleaseResources() {
+  idle_timer_.Stop();
+  bridge_host_.Stop();
   ipc_host_.Stop();
   plugin_bridge_enabled_ = false;
   state_store_.Close();
@@ -152,7 +211,8 @@ void ServiceAppBase::HandleTerminate() {
   if (state_ != ServiceLifecycleState::kCreated) {
     return;
   }
-  // Join the IPC worker first so no stub handler runs during teardown.
+  // Join the workers first so no stub handler runs during teardown.
+  bridge_host_.Stop();
   ipc_host_.Stop();
   plugin_bridge_enabled_ = false;
   OnServiceTerminate();
@@ -192,6 +252,7 @@ int ServiceAppBase::Run(int argc, char** argv) {
 
 #ifdef SERVICE_COMMON_WITH_TIZEN
 void ServiceAppBase::HandleAppControl(app_control_h app_control) {
+  const IdleTimer::Activity request(idle_timer_);
   OnAppControl(app_control);
 }
 

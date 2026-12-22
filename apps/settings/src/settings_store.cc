@@ -1,10 +1,13 @@
 #include "settings_store.h"
 
+#include <json/json.h>
 #include <sqlite3.h>
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cstdlib>
+#include <limits>
 
 namespace settings_domain {
 namespace {
@@ -55,9 +58,16 @@ bool ParseStrictInt(const std::string& s, int& out) {
   if (s.empty()) {
     return false;
   }
+  // strtol() would skip leading blanks and accept a plus sign.
+  if (s[0] != '-' && !std::isdigit(static_cast<unsigned char>(s[0]))) {
+    return false;
+  }
   char* end = nullptr;
+  errno = 0;
   const long val = std::strtol(s.c_str(), &end, 10);
-  if (end == s.c_str() || *end != '\0') {
+  if (end == s.c_str() || end != s.c_str() + s.size() || errno == ERANGE ||
+      val < std::numeric_limits<int>::min() ||
+      val > std::numeric_limits<int>::max()) {
     return false;
   }
   out = static_cast<int>(val);
@@ -265,12 +275,15 @@ OpResult SettingsDomainStore::DisconnectDevice(const std::string& address) {
   if (!address.empty() && !FindDevice(address).has_value()) {
     return {false, "Bluetooth device not found: " + address};
   }
+  // One transaction: another connection may connect a speaker at any time, and
+  // the fallback must not replace the output of that one.
   const bool ok = store_.RunInTransaction([&](action_common::StateStore& s) {
+    const char* use_tv_speaker =
+        "INSERT OR REPLACE INTO kv_store(key, value) VALUES "
+        "('settings.sound_output', 'TV Speaker');";
     if (address.empty()) {
       return s.Exec("UPDATE bt_devices SET connected = 0;") &&
-             s.Exec(
-                 "INSERT OR REPLACE INTO kv_store(key, value) VALUES "
-                 "('settings.sound_output', 'TV Speaker');");
+             s.Exec(use_tv_speaker);
     }
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(
@@ -286,16 +299,14 @@ OpResult SettingsDomainStore::DisconnectDevice(const std::string& address) {
     if (rc != SQLITE_DONE) {
       return false;
     }
-    return true;
+    if (!GetConnectedSpeakers().empty() ||
+        s.GetValue("settings.qsymphony") == "true") {
+      return true;
+    }
+    return s.Exec(use_tv_speaker);
   });
-  if (!ok) {
-    return {false, "Failed to disconnect device"};
-  }
-  if (GetConnectedSpeakers().empty() &&
-      store_.GetValue("settings.qsymphony") != "true") {
-    store_.SetValue("settings.sound_output", "TV Speaker");
-  }
-  return {true, ""};
+  return ok ? OpResult{true, ""}
+            : OpResult{false, "Failed to disconnect device"};
 }
 
 OpResult SettingsDomainStore::ConnectLastSpeakers() {
@@ -537,6 +548,29 @@ int SettingsDomainStore::GetMagnificationZoom() const {
 
 bool SettingsDomainStore::IsMagnificationEnabled() const {
   return store_.GetValue("settings.magnification_enabled") == "true";
+}
+
+std::string SerializeMagnificationResult(const OpResult& result,
+                                         int current_zoom) {
+  Json::Value root(Json::objectValue);
+  root["return"]["Success"] = result.success;
+  root["return"]["Reason"] = result.reason;
+  root["CurrentZoomLevel"] = std::to_string(current_zoom);
+  Json::StreamWriterBuilder writer;
+  writer["indentation"] = "";
+  return Json::writeString(writer, root);
+}
+
+OpResult SettingsDomainStore::HandleMagnificationAppControl(
+    const std::string& action_name, const std::string& percentage) {
+  if (action_name != kSetMagnificationZoomAction) {
+    return {false, "Unsupported AppControl action"};
+  }
+  int value = 0;
+  if (!ParseStrictInt(percentage, value)) {
+    return {false, "percentage must be a decimal integer"};
+  }
+  return SetMagnificationZoom(value);
 }
 
 OpResult SettingsDomainStore::SetMagnificationZoom(int percentage) {

@@ -1,9 +1,16 @@
 #include "plugin_common/plugin_bridge_client.h"
 
+#include <poll.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <sstream>
 
 #include "action_common/trace_log.h"
+#include "plugin_common/plugin_bridge_limits.h"
 
 #ifdef PLUGIN_COMMON_WITH_TIZEN
 #include <dlog.h>
@@ -15,7 +22,6 @@
 namespace plugin_common {
 namespace {
 
-#ifdef PLUGIN_COMMON_WITH_TIZEN
 std::string WriteJsonCompact(const Json::Value& value) {
   if (value.isNull()) {
     return {};
@@ -25,6 +31,7 @@ std::string WriteJsonCompact(const Json::Value& value) {
   return Json::writeString(writer, value);
 }
 
+#ifdef PLUGIN_COMMON_WITH_TIZEN
 constexpr const char* kLogTag = "ONEUI_PLUGIN_IPC";
 
 bool ParseJsonValue(const char* raw, Json::Value& out) {
@@ -68,11 +75,18 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
                             "empty_service_appid");
     return PluginResponse::Error("Empty service_appid for plugin IPC bridge");
   }
-#ifdef PLUGIN_COMMON_WITH_TIZEN
-  if (timeout_ms > 0) {
-    rpc_port_set_timeout(timeout_ms);
+  // The service refuses a larger request, too, but only after it was started
+  // and has received all of it.
+  const std::string args_json = WriteJsonCompact(req.arguments);
+  const std::string caller_json = WriteJsonCompact(req.caller);
+  const std::size_t size =
+      BridgePayloadSize(req.action_name, args_json, caller_json);
+  if (size > kMaxBridgePayloadBytes) {
+    action_common::TraceErr("plugin_ipc_err", req.action_name,
+                            "payload_too_large=" + std::to_string(size));
+    return PluginResponse::Error("Plugin bridge request too large");
   }
-
+#ifdef PLUGIN_COMMON_WITH_TIZEN
   ProxyGuard proxy;
   int rc = rpc_port_proxy_create(&proxy.handle);
   if (rc != RPC_PORT_ERROR_NONE || proxy.handle == nullptr) {
@@ -81,8 +95,9 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
                                  std::to_string(rc));
   }
 
+  // Internal API: the public one cannot ask to start the service in the
+  // background, which the service's allow-background-launch relies on.
   rpc_port_proxy_action_set_allow_bg(proxy.handle, true);
-  rpc_port_proxy_action_set_auto_dispose(proxy.handle, false);
 
   rc = rpc_port_proxy_connect_sync(proxy.handle, service_appid.c_str(),
                                    port_name.c_str());
@@ -110,8 +125,6 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
     return PluginResponse::Error("Failed to create request parcel");
   }
 
-  const std::string args_json = WriteJsonCompact(req.arguments);
-  const std::string caller_json = WriteJsonCompact(req.caller);
   if (rpc_port_parcel_write_string(
           req_parcel.handle, req.action_name.c_str()) != RPC_PORT_ERROR_NONE ||
       rpc_port_parcel_write_string(req_parcel.handle, args_json.c_str()) !=
@@ -126,6 +139,21 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
     rpc_port_disconnect(port);
     return PluginResponse::Error(
         "Failed to send RPC request parcel (rc=" + std::to_string(rc) + ")");
+  }
+
+  // rpc_port_set_timeout() would change every rpc-port user of the shared
+  // plugin launcher process, so only this wait is bounded by timeout_ms.
+  if (timeout_ms > 0) {
+    int fd = -1;
+    rc = rpc_port_get_read_fd(port, &fd);
+    if (rc != RPC_PORT_ERROR_NONE || !WaitForResponse(fd, timeout_ms)) {
+      rpc_port_disconnect(port);
+      action_common::TraceErr(
+          "plugin_ipc_err", req.action_name,
+          "response_timeout_ms=" + std::to_string(timeout_ms) +
+              ",rc=" + std::to_string(rc));
+      return PluginResponse::Error("Timed out waiting for " + service_appid);
+    }
   }
 
   ParcelGuard resp_parcel;
@@ -173,11 +201,25 @@ PluginResponse InvokeServicePluginBridge(const std::string& service_appid,
       "svc=" + service_appid + ",ok=" + (resp.success ? "1" : "0"));
   return resp;
 #else
-  (void)req;
   (void)port_name;
   (void)timeout_ms;
   return PluginResponse::Error("Plugin IPC bridge unavailable in host build");
 #endif
+}
+
+bool WaitForResponse(int fd, int timeout_ms) {
+  using Clock = std::chrono::steady_clock;
+  if (fd < 0) return false;
+  const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
+  struct pollfd pfd{fd, POLLIN, 0};
+  for (;;) {
+    const auto left =
+        std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
+    const int ready =
+        poll(&pfd, 1, static_cast<int>(std::max<int64_t>(left.count(), 0)));
+    if (ready < 0 && errno == EINTR) continue;
+    return ready > 0 && (pfd.revents & (POLLIN | POLLHUP)) != 0;
+  }
 }
 
 int ForwardPluginAction(const std::string& service_appid,

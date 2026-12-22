@@ -3,6 +3,7 @@
   "name": "Tv_Tizen.Action.Plugin.System_GetWifiSpeakerVolume",
   "type": "plugin",
   "category": "Tizen.Action.System",
+  "operation": "read",
   "description": "Get volume level and mute state of the Wi-Fi (multiroom) speaker output, as last reported by the speaker, so right after a Set, Raise or Lower that answered partial: it may still show the previous level; Level is -1, with Reason partial:, when that output cannot report it; fails with unavailable: when that output is not active",
   "inputSchema": {
     "type": "object",

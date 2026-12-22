@@ -1,5 +1,6 @@
 #include "model/securitycenter_model.h"
 
+#include <json/json.h>
 #include <sqlite3.h>
 
 #include <algorithm>
@@ -25,7 +26,45 @@ bool IsValidPanel(const std::string& p) {
          p == "bugbounty";
 }
 
+// Returns the panel an AppControl action opens, or nullptr for any name that is
+// not exactly one of the actions in res/.
+const char* PanelForAction(const std::string& action_name) {
+  static constexpr struct {
+    const char* action;
+    const char* panel;
+  } kActions[] = {
+      {"App_SecurityCenter.Action.Security_ChangeCameraPermission", "camera"},
+      {"App_SecurityCenter.Action.Security_ChangeMicrophonePermission",
+       "microphone"},
+      {"App_SecurityCenter.Action.Security_ShowBugBounty", "bugbounty"},
+      {"App_SecurityCenter.Action.Security_ShowEDP", "edp"},
+      {"App_SecurityCenter.Action.Security_ShowSecurityStatusOfDevices",
+       "status"},
+      {"App_SecurityCenter.Action.Security_ShowWhitepaper", "whitepaper"},
+  };
+  for (const auto& entry : kActions) {
+    if (action_name == entry.action) return entry.panel;
+  }
+  return nullptr;
+}
+
+bool IsValidAppName(const std::string& name) {
+  return name.size() <= kMaxAppNameBytes &&
+         std::none_of(name.begin(), name.end(),
+                      [](unsigned char c) { return c < 0x20 || c == 0x7F; });
+}
+
 }  // namespace
+
+std::string SerializeAppControlResult(const OpResult& result) {
+  Json::Value root(Json::objectValue);
+  root["return"]["Success"] = result.success;
+  root["return"]["Reason"] = result.success ? "" : result.reason;
+  if (result.success) root["panel"] = result.panel;
+  Json::StreamWriterBuilder writer;
+  writer["indentation"] = "";
+  return Json::writeString(writer, root);
+}
 
 SecuritycenterModel::SecuritycenterModel(action_common::StateStore& store)
     : store_(store) {}
@@ -160,28 +199,21 @@ OpResult SecuritycenterModel::SetMicPermission(const std::string& app_name,
 
 OpResult SecuritycenterModel::HandleAppControl(const std::string& action_name,
                                                const std::string& app_name) {
-  std::string panel;
-  if (action_name.find("ChangeCameraPermission") != std::string::npos) {
-    panel = "camera";
-  } else if (action_name.find("ChangeMicrophonePermission") !=
-             std::string::npos) {
-    panel = "microphone";
-  } else if (action_name.find("ShowBugBounty") != std::string::npos) {
-    panel = "bugbounty";
-  } else if (action_name.find("ShowEDP") != std::string::npos) {
-    panel = "edp";
-  } else if (action_name.find("ShowSecurityStatusOfDevices") !=
-             std::string::npos) {
-    panel = "status";
-  } else if (action_name.find("ShowWhitepaper") != std::string::npos) {
-    panel = "whitepaper";
-  } else {
+  const char* panel = PanelForAction(action_name);
+  if (panel == nullptr) {
     return {false, "invalid: unsupported action '" + action_name + "'",
+            ActivePanel(), SelectedApp()};
+  }
+  if (!IsValidAppName(app_name)) {
+    return {false,
+            "invalid: AppName must be at most " +
+                std::to_string(kMaxAppNameBytes) +
+                " bytes without control characters",
             ActivePanel(), SelectedApp()};
   }
 
   const bool ok = store_.RunInTransaction(
-      [this, &panel, &app_name, &action_name](action_common::StateStore&) {
+      [this, panel, &app_name, &action_name](action_common::StateStore&) {
         if (!store_.SetValue("securitycenter.panel", panel)) return false;
         if (!store_.SetValue("securitycenter.selected_app", app_name))
           return false;

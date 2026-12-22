@@ -11,8 +11,11 @@ from zipfile import ZipFile
 
 from package_tpk import (
     ELF_ARCHES,
-    detect_privilege_level,
+    add_common_arguments,
+    package_id,
     sign_directory,
+    signing_profile,
+    strip_stage,
     verify_elf_arch,
     zip_directory,
 )
@@ -24,7 +27,7 @@ def main() -> int:
     parser.add_argument("--lib", action="append", default=[], type=Path)
     parser.add_argument("--res-dir", type=Path, default=None)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--profile", default=None)
+    add_common_arguments(parser)
     parser.add_argument("--scratch-dir", type=Path, default=None)
     parser.add_argument(
         "--arch",
@@ -39,10 +42,8 @@ def main() -> int:
 
     manifest_bytes = args.manifest.read_bytes()
     manifest_xml = ET.fromstring(manifest_bytes)
-    pkgid = manifest_xml.attrib["package"]
-    profile_name = (
-        args.profile or f"action-provider-test-{detect_privilege_level(manifest_bytes)}"
-    )
+    pkgid = package_id(manifest_xml)
+    profile_name = signing_profile(args, manifest_bytes)
 
     scratch_parent = args.scratch_dir
     if scratch_parent is not None:
@@ -65,6 +66,7 @@ def main() -> int:
                 else:
                     shutil.copy2(item, dst)
 
+        strip_stage(args, stage, pkgid)
         sign_directory(stage, profile_name)
         zip_directory(stage, args.output)
         with ZipFile(args.output) as zf:

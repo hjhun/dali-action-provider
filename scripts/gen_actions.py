@@ -16,6 +16,8 @@ import tempfile
 from pathlib import Path
 from typing import Set
 
+import host_paths
+
 ENTITY_REF_RE = re.compile(r"&?(Tizen\.Entity(?:\.[A-Za-z0-9_]+)*)")
 
 
@@ -115,7 +117,8 @@ def main() -> int:
     parser.add_argument(
         "--catalog-dir",
         type=Path,
-        default=Path("/home/hjhun/samba/agent/workspace/tizen-action/default-actions"),
+        default=None,
+        help="Action catalog (default: ACTION_CATALOG_DIR)",
     )
     parser.add_argument("--category", required=True)
     parser.add_argument(
@@ -135,6 +138,7 @@ def main() -> int:
     parser.add_argument("--exclude-action", action="append", default=[])
     args = parser.parse_args()
 
+    catalog = host_paths.catalog_dir(args.catalog_dir)
     actionc = find_actionc(args.actionc)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     scratch_parent = args.scratch_dir
@@ -146,7 +150,7 @@ def main() -> int:
     ) as tmp:
         stage_dir = Path(tmp)
         active = stage_category(
-            args.catalog_dir, args.category, stage_dir, set(args.exclude_action)
+            catalog, args.category, stage_dir, set(args.exclude_action)
         )
         cmd = [
             actionc,

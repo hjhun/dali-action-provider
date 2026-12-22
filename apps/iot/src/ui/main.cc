@@ -6,19 +6,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/iot_model.h"
 #include "oneui_dali/components.h"
 #include "provider/iot_fg_provider.h"
-#include "provider/iot_view_provider.h"
 
 namespace {
 
@@ -44,12 +42,9 @@ class IotUiApp final : public action_common::OneUiAppBase,
  public:
   IotUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~IotUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -116,8 +111,8 @@ class IotUiApp final : public action_common::OneUiAppBase,
               set->Keep(std::make_unique<iot_domain::IotModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(
-                  std::make_shared<iot_domain::IotViewFactory>(ViewRegistry()));
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+                  ViewRegistry()));
           set->Keep(std::make_unique<rpc_port::impliot::stub::TizenActionIoT>())
               .Listen(std::make_shared<iot_domain::IotFgFactory>(
                   model, [this](const std::string& act) {
@@ -139,35 +134,10 @@ class IotUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    IotUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) layout.Remove(layout.GetChildAt(0));
   }
@@ -205,7 +175,7 @@ class IotUiApp final : public action_common::OneUiAppBase,
     return pill;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !scenes_bar_ || !sidebar_col_ || !grid_col_) return;
     const std::string screen = model_->CurrentScreen();
     const std::string room_filter = model_->ActiveRoomFilter();
@@ -326,42 +296,16 @@ class IotUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"iot.devices.grid",
-                             "",
-                             "Grid",
-                             "SmartThings device capability cards",
-                             {250, 150, 750, 420},
-                             {250, 150, 750, 420},
-                             true,
-                             true,
-                             screen,
-                             "grid",
-                             std::to_string(devices.size()),
-                             ""});
-    ViewRegistry().Register({"iot.scenes.bar",
-                             "",
-                             "Bar",
-                             "Quick-run SmartThings routines bar",
-                             {24, 96, 976, 44},
-                             {24, 96, 976, 44},
-                             false,
-                             true,
-                             last_scene,
-                             "toolbar",
-                             std::to_string(scenes.size()),
-                             ""});
-    ViewRegistry().Register({"iot.rooms.sidebar",
-                             "",
-                             "Sidebar",
-                             "Location and room navigation rail",
-                             {24, 150, 210, 320},
-                             {24, 150, 210, 320},
-                             false,
-                             true,
-                             room_filter,
-                             "navigation",
-                             std::to_string(rooms.size()),
-                             ""});
+    AnnotateView(grid_col_, {"iot.devices.grid", "Grid",
+                             "SmartThings device capability cards", screen,
+                             "grid", std::to_string(devices.size())});
+    AnnotateView(scenes_bar_,
+                 {"iot.scenes.bar", "Bar", "Quick-run SmartThings routines bar",
+                  last_scene, "toolbar", std::to_string(scenes.size())});
+    AnnotateView(
+        sidebar_col_,
+        {"iot.rooms.sidebar", "Sidebar", "Location and room navigation rail",
+         room_filter, "navigation", std::to_string(rooms.size())});
   }
 
   std::unique_ptr<iot_domain::IotModel> model_;
@@ -370,8 +314,6 @@ class IotUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout sidebar_col_;
   StackLayout grid_col_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

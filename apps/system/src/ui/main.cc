@@ -9,21 +9,19 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/system_model.h"
 #include "oneui_dali/components.h"
 #include "provider/system_fg_provider.h"
-#include "provider/system_view_provider.h"
 
 namespace {
 
@@ -65,12 +63,9 @@ class SystemUiApp final : public action_common::OneUiAppBase,
  public:
   SystemUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~SystemUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -118,7 +113,7 @@ class SystemUiApp final : public action_common::OneUiAppBase,
       auto& model =
           set->Keep(std::make_unique<system_domain::SystemModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(std::make_shared<system_domain::SystemViewFactory>(
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
               ViewRegistry()));
       set->Keep(
              std::make_unique<rpc_port::implsystem::stub::TizenActionSystem>())
@@ -141,11 +136,6 @@ class SystemUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing System UI");
@@ -155,26 +145,6 @@ class SystemUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    SystemUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -413,7 +383,7 @@ class SystemUiApp final : public action_common::OneUiAppBase,
     mixer_slot_.Add(grid);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !hero_slot_ || !mixer_slot_) return;
     const auto outputs = model_->ListOutputs();
     const auto master = model_->GetOutput("master");
@@ -430,39 +400,19 @@ class SystemUiApp final : public action_common::OneUiAppBase,
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
     if (master) {
-      ViewRegistry().Register(
-          {"system.master.card",
-           "",
-           "Card",
-           "Master TV volume level and mute controls",
-           {24, 96, 976, 170},
-           {24, 96, 976, 170},
-           true,
-           true,
-           "Master TV",
-           "slider",
-           std::to_string(master->level) + (master->muted ? " muted" : ""),
-           ""});
+      AnnotateView(
+          scaffold_->Root().FindChildByName("system.master.card"),
+          {"system.master.card", "Card",
+           "Master TV volume level and mute controls", "Master TV", "slider",
+           std::to_string(master->level) + (master->muted ? " muted" : "")});
     }
-    int idx = 0;
     for (const auto& o : outputs) {
       if (o.id == "master") continue;
-      const int col = idx % 2;
-      const int row = idx / 2;
-      ViewRegistry().Register(
-          {"system.output." + o.id,
-           "",
-           "Card",
-           o.name + " volume meter and mute toggle",
-           {24 + col * 492, 290 + row * 184, 476, 172},
-           {24 + col * 492, 290 + row * 184, 476, 172},
-           false,
-           o.active,
-           o.name,
-           "slider",
-           std::to_string(o.level) + (o.muted ? " muted" : ""),
-           ""});
-      ++idx;
+      AnnotateView(
+          scaffold_->Root().FindChildByName(("system.output." + o.id).c_str()),
+          {"system.output." + o.id, "Card",
+           o.name + " volume meter and mute toggle", o.name, "slider",
+           std::to_string(o.level) + (o.muted ? " muted" : ""), o.active});
     }
   }
 
@@ -471,8 +421,6 @@ class SystemUiApp final : public action_common::OneUiAppBase,
   StackLayout hero_slot_;
   StackLayout mixer_slot_;
   bool compact_ = false;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

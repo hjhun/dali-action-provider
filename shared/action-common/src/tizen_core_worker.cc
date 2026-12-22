@@ -1,12 +1,19 @@
 #include "action_common/tizen_core_worker.h"
 
+#include <glib.h>
 #include <tizen_core.h>
 
+#include <condition_variable>
+#include <deque>
 #include <exception>
 #include <future>
+#include <memory>
+#include <mutex>
+#include <system_error>
 #include <utility>
 
 #include "action_common/trace_log.h"
+#include "tizen_core_worker_test_hooks.h"
 
 namespace action_common {
 namespace {
@@ -25,11 +32,45 @@ void RunContained(const TizenCoreWorker::Job& job, const std::string& name,
 
 }  // namespace
 
-TizenCoreWorker::TizenCoreWorker(std::string name) : name_(std::move(name)) {}
+class TizenCoreWorker::Impl {
+ public:
+  explicit Impl(std::string name) : name_(std::move(name)) {}
 
-TizenCoreWorker::~TizenCoreWorker() { Stop(); }
+  bool Start();
+  void Stop(Job last_job);
+  // Rejects new jobs and drops the queued ones.
+  void Abandon();
+  bool IsRunning() const;
+  bool IsCurrentThread() const;
+  std::thread::id ThreadId() const;
+  const std::string& Name() const { return name_; }
+  bool Post(Job job);
+  bool InvokeSync(const Job& job);
 
-bool TizenCoreWorker::Start() {
+ private:
+  static bool OnStarted(void* user_data);
+  static gboolean OnWakeup(gpointer user_data);
+  bool Enqueue(Job job);
+  void PushLocked(Job job);
+  void DrainQueue();
+  void RemoveWakeup();
+  void EndTask(tizen_core_task_h task);
+
+  const std::string name_;
+  bool core_initialized_ = false;
+
+  mutable std::mutex mutex_;
+  tizen_core_task_h task_ = nullptr;
+  // Runs DrainQueue() on the task thread. It exists until the last job, and
+  // waking it cannot fail, so a queued job is certain to run.
+  GSource* wakeup_ = nullptr;
+  std::condition_variable wakeup_ready_;
+  std::deque<Job> queue_;
+  bool accepting_ = false;
+  std::thread::id thread_id_;
+};
+
+bool TizenCoreWorker::Impl::Start() {
   if (IsRunning()) return true;
 
   tizen_core_init();
@@ -45,42 +86,67 @@ bool TizenCoreWorker::Start() {
     return false;
   }
 
+  // Added before the task runs: tizen-core may otherwise still be using the
+  // source when the task thread has already run and released it.
   tizen_core_h core = nullptr;
+  tizen_core_source_h source = nullptr;
   ret = tizen_core_task_get_tizen_core(task, &core);
+  if (ret == TIZEN_CORE_ERROR_NONE) {
+    ret = tizen_core_add_idle_job(core, &Impl::OnStarted, this, &source);
+  }
   if (ret == TIZEN_CORE_ERROR_NONE) ret = tizen_core_task_run(task);
-  if (ret != TIZEN_CORE_ERROR_NONE || core == nullptr) {
+  if (ret != TIZEN_CORE_ERROR_NONE) {
     TraceErr("tidl_worker_err", name_,
              "tizen_core_task_run=" + std::to_string(ret));
-    tizen_core_task_destroy(task);
-    tizen_core_shutdown();
-    core_initialized_ = false;
+    EndTask(task);
     return false;
   }
 
   {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::mutex> lock(mutex_);
+    wakeup_ready_.wait(lock, [this] { return wakeup_ != nullptr; });
     task_ = task;
-    core_ = core;
     accepting_ = true;
-    drain_scheduled_ = false;
-  }
-
-  std::thread::id worker_id;
-  if (!InvokeSync([&worker_id] { worker_id = std::this_thread::get_id(); })) {
-    TraceErr("tidl_worker_err", name_, "first_job_failed");
-    Stop();
-    return false;
-  }
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    thread_id_ = worker_id;
   }
   TraceOk("tidl_worker_started", name_, "");
   return true;
 }
 
-void TizenCoreWorker::Stop() {
-  void* task = nullptr;
+// The task thread has its own GMainContext as the thread-default one.
+bool TizenCoreWorker::Impl::OnStarted(void* user_data) {
+  static GSourceFuncs funcs = {nullptr,
+                               nullptr,
+                               [](GSource*, GSourceFunc callback,
+                                  gpointer data) { return callback(data); },
+                               nullptr,
+                               nullptr,
+                               nullptr};
+  auto* self = static_cast<Impl*>(user_data);
+  GSource* wakeup = g_source_new(&funcs, sizeof(GSource));
+  // Pending requests of the stubs go first, as with tizen-core idle jobs.
+  g_source_set_priority(wakeup, G_PRIORITY_DEFAULT_IDLE);
+  g_source_set_callback(wakeup, &Impl::OnWakeup, self, nullptr);
+  g_source_attach(wakeup, g_main_context_get_thread_default());
+
+  std::lock_guard<std::mutex> lock(self->mutex_);
+  self->wakeup_ = wakeup;
+  self->thread_id_ = std::this_thread::get_id();
+  self->wakeup_ready_.notify_all();
+  return false;
+}
+
+void TizenCoreWorker::Impl::EndTask(tizen_core_task_h task) {
+  tizen_core_task_destroy(task);
+  if (core_initialized_) {
+    tizen_core_shutdown();
+    core_initialized_ = false;
+  }
+}
+
+void TizenCoreWorker::Impl::Stop(Job last_job) {
+  auto done = std::make_shared<std::promise<void>>();
+  auto done_future = done->get_future();
+  tizen_core_task_h task = nullptr;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if (task_ == nullptr) return;
@@ -91,56 +157,69 @@ void TizenCoreWorker::Stop() {
     }
     accepting_ = false;
     task = task_;
+    // Runs after every job queued before accepting_ became false.
+    PushLocked([this, last_job = std::move(last_job), done = std::move(done)] {
+      if (last_job) RunContained(last_job, name_, nullptr);
+      RemoveWakeup();
+      done->set_value();
+    });
   }
+  done_future.wait();
 
-  // Barrier: runs after every job queued before accepting_ became false.
-  std::promise<void> drained;
-  auto drained_future = drained.get_future();
-  if (Enqueue([&drained] { drained.set_value(); }, true)) {
-    drained_future.wait();
-  }
-
-  tizen_core_task_quit(static_cast<tizen_core_task_h>(task));
-  tizen_core_task_destroy(static_cast<tizen_core_task_h>(task));
+  tizen_core_task_quit(task);
+  EndTask(task);
 
   std::deque<Job> dropped;
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    task_ = nullptr;
-    core_ = nullptr;
-    thread_id_ = std::thread::id();
-    drain_scheduled_ = false;
     dropped.swap(queue_);
-  }
-  if (core_initialized_) {
-    tizen_core_shutdown();
-    core_initialized_ = false;
+    task_ = nullptr;
+    thread_id_ = std::thread::id();
   }
   TraceOk("tidl_worker_stopped", name_,
           "dropped=" + std::to_string(dropped.size()));
 }
 
-bool TizenCoreWorker::IsRunning() const {
+// Runs on the task thread. That thread frees the context at a time of its own,
+// maybe after tizen_core_task_destroy(), so no other one can detach the source.
+void TizenCoreWorker::Impl::RemoveWakeup() {
+  GSource* wakeup = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    wakeup = std::exchange(wakeup_, nullptr);
+  }
+  g_source_destroy(wakeup);
+  g_source_unref(wakeup);
+}
+
+void TizenCoreWorker::Impl::Abandon() {
+  std::deque<Job> dropped;  // Destroyed after the lock is released.
+  std::lock_guard<std::mutex> lock(mutex_);
+  accepting_ = false;
+  dropped.swap(queue_);
+}
+
+bool TizenCoreWorker::Impl::IsRunning() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return task_ != nullptr && accepting_;
 }
 
-bool TizenCoreWorker::IsCurrentThread() const {
+bool TizenCoreWorker::Impl::IsCurrentThread() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return task_ != nullptr && std::this_thread::get_id() == thread_id_;
 }
 
-std::thread::id TizenCoreWorker::ThreadId() const {
+std::thread::id TizenCoreWorker::Impl::ThreadId() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return thread_id_;
 }
 
-bool TizenCoreWorker::Post(Job job) {
+bool TizenCoreWorker::Impl::Post(Job job) {
   if (!job) return false;
-  return Enqueue(std::move(job), false);
+  return Enqueue(std::move(job));
 }
 
-bool TizenCoreWorker::InvokeSync(const Job& job) {
+bool TizenCoreWorker::Impl::InvokeSync(const Job& job) {
   if (!job) return false;
   if (IsCurrentThread()) {
     bool ok = false;
@@ -148,71 +227,104 @@ bool TizenCoreWorker::InvokeSync(const Job& job) {
     return ok;
   }
 
-  std::promise<bool> done;
-  auto done_future = done.get_future();
-  const bool queued = Enqueue(
-      [&job, &done, this] {
-        bool ok = false;
-        RunContained(job, name_, &ok);
-        done.set_value(ok);
-      },
-      false);
+  // The queued job owns the promise: if it is dropped, the promise breaks and
+  // the caller, whose stack the job refers to, stops waiting.
+  auto done = std::make_shared<std::promise<bool>>();
+  auto done_future = done->get_future();
+  const bool queued = Enqueue([&job, done = std::move(done), this] {
+    bool ok = false;
+    RunContained(job, name_, &ok);
+    done->set_value(ok);
+  });
   if (!queued) return false;
-  return done_future.get();
-}
-
-bool TizenCoreWorker::Enqueue(Job job, bool allow_while_stopping) {
-  bool schedule = false;
-  void* core = nullptr;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (core_ == nullptr || (!accepting_ && !allow_while_stopping)) {
-      return false;
-    }
-    queue_.push_back(std::move(job));
-    if (!drain_scheduled_) {
-      drain_scheduled_ = true;
-      schedule = true;
-      core = core_;
-    }
+  test_hooks::OnSyncJobQueued();
+  try {
+    return done_future.get();
+  } catch (const std::future_error&) {
+    test_hooks::OnSyncJobDropped();
+    TraceErr("tidl_worker_err", name_, "sync_job_dropped");
+    return false;
   }
-  if (!schedule) return true;
+}
 
-  // tizen-core attaches the idle source to the task's GMainContext, which is
-  // safe from any thread and wakes the task loop.
-  tizen_core_source_h source = nullptr;
-  const int ret =
-      tizen_core_add_idle_job(static_cast<tizen_core_h>(core),
-                              &TizenCoreWorker::OnDrain, this, &source);
-  if (ret == TIZEN_CORE_ERROR_NONE) return true;
-
-  TraceErr("tidl_worker_err", name_,
-           "tizen_core_add_idle_job=" + std::to_string(ret));
+// A rejected job is destroyed by the caller, without the lock: its captures
+// may call back into this worker.
+bool TizenCoreWorker::Impl::Enqueue(Job job) {
   std::lock_guard<std::mutex> lock(mutex_);
-  drain_scheduled_ = false;
-  queue_.pop_back();
-  return false;
+  if (!accepting_) return false;
+  PushLocked(std::move(job));
+  return true;
 }
 
-bool TizenCoreWorker::OnDrain(void* user_data) {
-  static_cast<TizenCoreWorker*>(user_data)->DrainQueue();
-  return false;  // One-shot: Enqueue() schedules the next drain.
+void TizenCoreWorker::Impl::PushLocked(Job job) {
+  queue_.push_back(std::move(job));
+  // Thread-safe, and wakes the context of the source if that is polling.
+  g_source_set_ready_time(wakeup_, 0);
 }
 
-void TizenCoreWorker::DrainQueue() {
+gboolean TizenCoreWorker::Impl::OnWakeup(gpointer user_data) {
+  // Reset first: a job that is queued from here on wakes the source again.
+  g_source_set_ready_time(g_main_current_source(), -1);
+  static_cast<Impl*>(user_data)->DrainQueue();
+  return G_SOURCE_CONTINUE;
+}
+
+void TizenCoreWorker::Impl::DrainQueue() {
   for (;;) {
     Job job;
     {
       std::lock_guard<std::mutex> lock(mutex_);
-      if (queue_.empty()) {
-        drain_scheduled_ = false;
-        return;
-      }
+      if (queue_.empty()) return;
       job = std::move(queue_.front());
       queue_.pop_front();
     }
     RunContained(job, name_, nullptr);
   }
+}
+
+TizenCoreWorker::TizenCoreWorker(std::string name)
+    : impl_(std::make_shared<Impl>(std::move(name))) {}
+
+TizenCoreWorker::~TizenCoreWorker() {
+  if (!impl_->IsCurrentThread()) {
+    impl_->Stop({});
+    return;
+  }
+  TraceErr("tidl_worker_err", impl_->Name(), "destroyed_on_worker_thread");
+  impl_->Abandon();
+  auto* keep_alive = new std::shared_ptr<Impl>(impl_);
+  try {
+    // The impl outlives the job that is running this destructor: it is only
+    // released after Stop() has joined the task thread.
+    std::thread([keep_alive] {
+      (*keep_alive)->Stop({});
+      delete keep_alive;
+      test_hooks::OnDeferredStopDone();
+    }).detach();
+  } catch (const std::system_error& e) {
+    // Leaking the idle task is the only safe choice left.
+    TraceErr("tidl_worker_err", impl_->Name(),
+             std::string("join_thread=") + e.what());
+  }
+}
+
+bool TizenCoreWorker::Start() { return impl_->Start(); }
+void TizenCoreWorker::Stop(Job last_job) { impl_->Stop(std::move(last_job)); }
+bool TizenCoreWorker::IsRunning() const { return impl_->IsRunning(); }
+bool TizenCoreWorker::IsCurrentThread() const {
+  return impl_->IsCurrentThread();
+}
+std::thread::id TizenCoreWorker::ThreadId() const { return impl_->ThreadId(); }
+const std::string& TizenCoreWorker::Name() const { return impl_->Name(); }
+// A job may destroy this object before the call that queued it returns, so
+// both calls hold the implementation.
+bool TizenCoreWorker::Post(Job job) {
+  const std::shared_ptr<Impl> impl = impl_;
+  return impl->Post(std::move(job));
+}
+bool TizenCoreWorker::InvokeSync(const Job& job) {
+  const std::shared_ptr<Impl> impl = impl_;
+  return impl->InvokeSync(job);
 }
 
 }  // namespace action_common

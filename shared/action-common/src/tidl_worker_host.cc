@@ -53,12 +53,14 @@ bool TidlWorkerHost::Install(const Installer& installer) {
 
 void TidlWorkerHost::Stop() {
   if (!worker_.IsRunning()) return;
-  worker_.InvokeSync([this] {
+  const auto release = [this] {
     // Stubs disconnect their rpc-port sources from this thread's context.
     while (!bindings_.empty()) bindings_.pop_back();
     store_.Close();
-  });
-  worker_.Stop();
+  };
+  // On the worker itself, Stop() is refused and leaves the join to a helper.
+  if (worker_.IsCurrentThread()) release();
+  worker_.Stop(release);
 }
 
 }  // namespace action_common

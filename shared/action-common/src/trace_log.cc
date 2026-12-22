@@ -2,7 +2,7 @@
 
 #include <mutex>
 
-#ifdef ACTION_COMMON_WITH_DALI
+#ifdef ACTION_CORE_WITH_DLOG
 #include <dlog.h>
 #endif
 
@@ -99,7 +99,7 @@ void TraceEvent(std::string_view event, std::string_view target,
     auto& st = State();
     std::lock_guard<std::mutex> lock(st.mutex);
     sink = st.sink;
-#ifndef ACTION_COMMON_WITH_DALI
+#ifndef ACTION_CORE_WITH_DLOG
     if (!sink) {
       return;
     }
@@ -113,7 +113,7 @@ void TraceEvent(std::string_view event, std::string_view target,
     sink(level, kTraceLogTag, line);
     return;
   }
-#ifdef ACTION_COMMON_WITH_DALI
+#ifdef ACTION_CORE_WITH_DLOG
   log_priority prio = DLOG_INFO;
   if (level == TraceLevel::kWarn) {
     prio = DLOG_WARN;

@@ -1,0 +1,96 @@
+{
+  "version": "v2",
+  "type": "composite",
+  "name": "Tv_Tizen.Action.Composite_OpenNamedPhonePhotos",
+  "category": "Tizen.Action.Composite",
+  "description": "Find a paired phone by name (case-insensitive) and open its Storage Share photos on the TV",
+  "operation": "execute",
+  "agentName": "tv_composite_open_named_phone_photos",
+  "keyword": [
+    "phone photos",
+    "storage share",
+    "open phone",
+    "paired device",
+    "composite"
+  ],
+  "providerPrivilegeLevel": "public",
+  "requiredPrivileges": [],
+  "requiresConfirmation": true,
+  "confirmationText": "페어링된 휴대폰을 찾아 TV에서 사진 저장소를 연결해 열까요?",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "deviceName": {
+        "type": "string",
+        "description": "Paired phone or tablet name to match case-insensitively"
+      }
+    },
+    "required": [
+      "deviceName"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "deviceName": {
+        "type": "string",
+        "description": "Matched paired device name"
+      },
+      "deviceMac": {
+        "type": "string",
+        "description": "Matched paired device MAC address"
+      },
+      "status": {
+        "type": "string",
+        "description": "Outcome from Photo_OpenPhoneStorage"
+      },
+      "mountPath": {
+        "type": "string",
+        "description": "Mounted Storage Share path on the TV"
+      },
+      "message": {
+        "type": "string",
+        "description": "Human-readable outcome message"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "details": {
+    "steps": [
+      {
+        "id": "list",
+        "action": "Tv_Tizen.Action.Plugin.Photo_ListPhoneDevices",
+        "arguments": {}
+      },
+      {
+        "id": "pick",
+        "select": {
+          "from": "{{list.devices}}",
+          "match": {
+            "device_name": "{{input.deviceName}}"
+          },
+          "mode": "casefold"
+        }
+      },
+      {
+        "id": "open",
+        "action": "Tv_Tizen.Action.Plugin.Photo_OpenPhoneStorage",
+        "arguments": {
+          "device_name": "{{pick.device_name}}",
+          "device_mac": "{{pick.device_mac}}"
+        }
+      }
+    ],
+    "output": {
+      "deviceName": "{{pick.device_name}}",
+      "deviceMac": "{{pick.device_mac}}",
+      "status": "{{open.status}}",
+      "mountPath": "{{open.mount_path}}",
+      "message": "{{open.message}}"
+    }
+  }
+}

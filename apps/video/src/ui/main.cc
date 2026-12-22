@@ -8,21 +8,19 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/video_model.h"
 #include "oneui_dali/components.h"
 #include "provider/video_fg_provider.h"
-#include "provider/video_view_provider.h"
 
 namespace {
 
@@ -70,12 +68,9 @@ class VideoUiApp final : public action_common::OneUiAppBase,
  public:
   VideoUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~VideoUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -122,8 +117,8 @@ class VideoUiApp final : public action_common::OneUiAppBase,
       auto& model =
           set->Keep(std::make_unique<video_domain::VideoModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(
-              std::make_shared<video_domain::VideoViewFactory>(ViewRegistry()));
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+              ViewRegistry()));
       set->Keep(std::make_unique<rpc_port::implvideo::stub::TizenActionVideo>())
           .Listen(std::make_shared<video_domain::VideoFgFactory>(
               model, [this](const std::string& act) {
@@ -144,11 +139,6 @@ class VideoUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Video UI");
@@ -158,26 +148,6 @@ class VideoUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    VideoUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -492,7 +462,7 @@ class VideoUiApp final : public action_common::OneUiAppBase,
     body_container_.Add(grid);
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !player_container_ || !body_container_) return;
     RebuildTabs();
     const auto st = model_->GetPlaybackState();
@@ -508,30 +478,14 @@ class VideoUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"video.player.hero",
-                             "",
-                             "Player",
-                             "Now playing video player card with progress bar",
-                             {24, 96, 976, 190},
-                             {24, 96, 976, 190},
-                             true,
-                             true,
-                             cur ? cur->title : "None",
-                             "media",
-                             st.status,
-                             ""});
-    ViewRegistry().Register({"video.catalog.grid",
-                             "",
-                             "Grid",
-                             "Video library, series, and watchlist browser",
-                             {24, 300, 976, 380},
-                             {24, 300, 976, 380},
-                             false,
-                             true,
-                             active_tab_,
-                             "grid",
-                             std::to_string(model_->ListVideos().size()),
-                             ""});
+    AnnotateView(player_container_,
+                 {"video.player.hero", "Player",
+                  "Now playing video player card with progress bar",
+                  cur ? cur->title : "None", "media", st.status});
+    AnnotateView(body_container_,
+                 {"video.catalog.grid", "Grid",
+                  "Video library, series, and watchlist browser", active_tab_,
+                  "grid", std::to_string(model_->ListVideos().size())});
   }
 
   std::unique_ptr<video_domain::VideoModel> model_;
@@ -540,8 +494,6 @@ class VideoUiApp final : public action_common::OneUiAppBase,
   StackLayout player_container_;
   StackLayout body_container_;
   std::string active_tab_ = "browse";
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

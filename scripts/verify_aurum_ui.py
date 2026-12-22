@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 import time
@@ -26,11 +27,15 @@ from typing import Any
 from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import host_paths  # noqa: E402
 import verify_dlog  # noqa: E402
 
-DEFAULT_AURUM_BIN = (
-    "/home/hjhun/samba/workspace/tizen-action-examples/.agents/skills/"
-    "tizen-aurum-ui-automation/scripts/aurum-ui"
+DEFAULT_AURUM_BIN = str(
+    host_paths.from_env(
+        "AURUM_UI_BIN",
+        Path.home() / "samba/workspace/tizen-action-examples/.agents/skills"
+        "/tizen-aurum-ui-automation/scripts/aurum-ui",
+    )
 )
 DEFAULT_SERIAL = "127.0.0.1:44097"
 
@@ -371,16 +376,6 @@ def inject_evdev_move(serial: str, x: int, y: int, width: int, height: int) -> N
 
 def inject_evdev_keys(serial: str, key_codes: list[int]) -> None:
     codes_str = ",".join(str(c) for c in key_codes)
-    py = (
-        "import struct,time;"
-        "ev=lambda t,c,v:struct.pack('QQHHi',0,0,t,c,v);"
-        "f=open('/dev/input/event0','wb',buffering=0);"
-        f"for c in [{codes_str}]:"
-        "f.write(ev(1,c,1)+ev(0,0,0));time.sleep(0.06);"
-        "f.write(ev(1,c,0)+ev(0,0,0));time.sleep(0.10)\n"
-        "f.close()"
-    )
-    # Use a multiline script to keep syntax clean.
     script = (
         "import struct,time\n"
         "ev=lambda t,c,v:struct.pack('QQHHi',0,0,t,c,v)\n"
@@ -389,7 +384,10 @@ def inject_evdev_keys(serial: str, key_codes: list[int]) -> None:
         "    f.write(ev(1,c,1)+ev(0,0,0)); time.sleep(0.06)\n"
         "    f.write(ev(1,c,0)+ev(0,0,0)); time.sleep(0.10)\n"
     )
-    sdb_shell(serial, f"python3 -c {json.dumps(script)}", check=False, timeout=15)
+    # sdb does not report the exit status of the guest command.
+    output = sdb_shell(serial, f"python3 -c {shlex.quote(script)}", timeout=15)
+    if output.strip():
+        raise RuntimeError(f"Key injection failed: {output.strip()}")
 
 
 def perform_click(

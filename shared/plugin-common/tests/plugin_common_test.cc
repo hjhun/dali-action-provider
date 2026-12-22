@@ -1,12 +1,28 @@
+#include <dlfcn.h>
 #include <gtest/gtest.h>
+#include <unistd.h>
 
+#include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <sstream>
 #include <stdexcept>
 
 #include "action_common/trace_log.h"
 #include "plugin_common/plugin_abi.h"
 #include "plugin_common/plugin_bridge_client.h"
+
+namespace {
+bool strdup_fails = false;
+}  // namespace
+
+// Fault injection for the statically linked plugin ABI helper under test.
+extern "C" char* strdup(const char* text) noexcept {
+  if (strdup_fails) return nullptr;
+  static auto* real =
+      reinterpret_cast<char* (*)(const char*)>(dlsym(RTLD_NEXT, "strdup"));
+  return real(text);
+}
 
 namespace plugin_common {
 namespace {
@@ -82,6 +98,55 @@ TEST(PluginAbiTest, NegativeInputsAndExceptionHandling) {
   std::free(result);
   EXPECT_FALSE(err["return"]["Success"].asBool());
   EXPECT_EQ(err["return"]["Reason"].asString(), "kaboom");
+}
+
+TEST(PluginAbiTest, ResultAllocationFailureIsReported) {
+  char* result = nullptr;
+  strdup_fails = true;
+  const int rc = ExecutePluginAction(
+      R"({"params":{"name":"ok","arguments":{}}})", &result,
+      [](const PluginRequest&) { return PluginResponse::Ok(); });
+  strdup_fails = false;
+  EXPECT_EQ(rc, -1);
+  EXPECT_EQ(result, nullptr);
+}
+
+TEST(PluginBridgeClientTest, ResponseWaitIsBoundedPerRequest) {
+  int fds[2];
+  ASSERT_EQ(pipe(fds), 0);
+  const auto start = std::chrono::steady_clock::now();
+  EXPECT_FALSE(WaitForResponse(fds[0], 50));
+  const auto waited = std::chrono::steady_clock::now() - start;
+  EXPECT_GE(waited, std::chrono::milliseconds(45));
+  EXPECT_LT(waited, std::chrono::seconds(5));
+
+  ASSERT_EQ(write(fds[1], "x", 1), 1);
+  EXPECT_TRUE(WaitForResponse(fds[0], 50));
+  char byte;
+  ASSERT_EQ(read(fds[0], &byte, 1), 1);
+  // A closed peer is readable: the parcel read reports the disconnection.
+  close(fds[1]);
+  EXPECT_TRUE(WaitForResponse(fds[0], 50));
+  close(fds[0]);
+  EXPECT_FALSE(WaitForResponse(-1, 50));
+}
+
+TEST(PluginBridgeClientTest, RejectsAnOversizedRequestBeforeSendingIt) {
+  const auto call = [](std::size_t argument, std::size_t caller) {
+    PluginRequest req;
+    req.action_name = "echo";
+    req.arguments = std::string(argument, 'a');
+    req.caller = std::string(caller, 'c');
+    return InvokeServicePluginBridge("org.tizen.test", req).reason;
+  };
+  constexpr std::size_t kLimit = 256 * 1024;
+  constexpr std::size_t kOther = 4 + 2 + 2;  // "echo" and two pairs of quotes.
+  EXPECT_NE(call(kLimit, 0).find("too large"), std::string::npos);
+  EXPECT_NE(call(0, kLimit).find("too large"), std::string::npos);
+  // The limit covers all three strings together.
+  const std::size_t half = (kLimit - kOther) / 2;
+  EXPECT_NE(call(half, half + 1).find("too large"), std::string::npos);
+  EXPECT_EQ(call(half, half).find("too large"), std::string::npos);
 }
 
 TEST(PluginBridgeClientTest, RejectsEmptyServiceAppId) {

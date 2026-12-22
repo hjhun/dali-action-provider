@@ -4,6 +4,8 @@ build-*/
 dist/
 *.tpk
 *.rpk
+!packages/**/*.tpk
+!packages/**/*.rpk
 *.o
 *.a
 *.so

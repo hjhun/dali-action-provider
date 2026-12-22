@@ -2,6 +2,7 @@
   "name": "Tv_Tizen.Action.Plugin.Settings_GetMagnificationZoom",
   "type": "plugin",
   "category": "Tizen.Action.Settings",
+  "operation": "read",
   "description": "Get the current magnification screen zoom percentage of the Graphic Zoom feature. Returns the active zoom percentage (110 to 200) or 100 when the feature is disabled.",
   "inputSchema": {
     "type": "object",

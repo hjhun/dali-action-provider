@@ -6,19 +6,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/camera_model.h"
 #include "oneui_dali/components.h"
 #include "provider/camera_fg_provider.h"
-#include "provider/camera_view_provider.h"
 
 namespace {
 
@@ -49,12 +47,9 @@ class CameraUiApp final : public action_common::OneUiAppBase,
  public:
   CameraUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~CameraUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -119,7 +114,7 @@ class CameraUiApp final : public action_common::OneUiAppBase,
       auto& model =
           set->Keep(std::make_unique<camera_domain::CameraModel>(worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(std::make_shared<camera_domain::CameraViewFactory>(
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
               ViewRegistry()));
       set->Keep(
              std::make_unique<rpc_port::implcamera::stub::TizenActionCamera>())
@@ -142,11 +137,6 @@ class CameraUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override {
     dlog_print(DLOG_INFO, kLogTag,
                "External StateStore update detected; refreshing Camera UI");
@@ -156,26 +146,6 @@ class CameraUiApp final : public action_common::OneUiAppBase,
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    CameraUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -216,7 +186,7 @@ class CameraUiApp final : public action_common::OneUiAppBase,
     return pill;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !viewfinder_col_ || !side_col_ || !history_card_) return;
     const auto st = model_->GetStatus();
     const std::string mode = model_->Mode();
@@ -417,42 +387,17 @@ class CameraUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"camera.viewfinder",
-                             "",
-                             "Viewfinder",
-                             "Live camera preview with mode/flash/timer/zoom",
-                             {24, 96, 580, 300},
-                             {24, 96, 580, 300},
-                             true,
-                             true,
-                             mode + " " + zoom,
-                             "image",
-                             std::to_string(captures),
-                             ""});
-    ViewRegistry().Register({"camera.analysis.card",
-                             "",
-                             "Card",
-                             "AI scene analysis overlay card",
-                             {620, 96, 380, 210},
-                             {620, 96, 380, 210},
-                             false,
-                             true,
-                             analysis ? analysis->scene : "Idle",
-                             "region",
-                             analysis ? analysis->lighting : "",
-                             ""});
-    ViewRegistry().Register({"camera.history.card",
-                             "",
-                             "List",
-                             "Recent shutter captures filmstrip",
-                             {24, 460, 976, 120},
-                             {24, 460, 976, 120},
-                             false,
-                             true,
-                             "Recent Captures",
-                             "list",
-                             std::to_string(captures),
-                             ""});
+    AnnotateView(frame, {"camera.viewfinder", "Viewfinder",
+                         "Live camera preview with mode/flash/timer/zoom",
+                         mode + " " + zoom, "image", std::to_string(captures)});
+    AnnotateView(ai_card.Root(), {"camera.analysis.card", "Card",
+                                  "AI scene analysis overlay card",
+                                  analysis ? analysis->scene : "Idle", "region",
+                                  analysis ? analysis->lighting : ""});
+    AnnotateView(
+        history_card_->Root(),
+        {"camera.history.card", "List", "Recent shutter captures filmstrip",
+         "Recent Captures", "list", std::to_string(captures)});
   }
 
   std::unique_ptr<camera_domain::CameraModel> model_;
@@ -461,8 +406,6 @@ class CameraUiApp final : public action_common::OneUiAppBase,
   StackLayout viewfinder_col_;
   StackLayout side_col_;
   std::unique_ptr<oneui_dali::OneUiCard> history_card_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

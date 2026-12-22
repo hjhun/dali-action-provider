@@ -44,8 +44,5 @@
     <privileges>
         <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
         <privilege>http://tizen.org/privilege/datasharing</privilege>
-        <privilege>http://tizen.org/privilege/externalstorage</privilege>
-        <privilege>http://tizen.org/privilege/mediacontroller.client</privilege>
-        <privilege>http://tizen.org/privilege/mediastorage</privilege>
     </privileges>
 </manifest>

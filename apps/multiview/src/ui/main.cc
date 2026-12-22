@@ -6,19 +6,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/multiview_model.h"
 #include "oneui_dali/components.h"
 #include "provider/multiview_fg_provider.h"
-#include "provider/multiview_view_provider.h"
 
 namespace {
 
@@ -48,12 +46,9 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
  public:
   MultiViewUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~MultiViewUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -120,7 +115,7 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
               std::make_unique<multiview_domain::MultiviewModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<multiview_domain::MultiviewViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implmultiview::stub::TizenActionMultiView>())
@@ -144,35 +139,10 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    MultiViewUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) layout.Remove(layout.GetChildAt(0));
   }
@@ -251,7 +221,7 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
     return pane;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !mode_bar_ || !preview_col_ || !side_col_) return;
     const auto l = model_->GetLayoutSnapshot();
 
@@ -383,43 +353,19 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"multiview.layout.preview",
-                             "",
-                             "LayoutPreview",
-                             "Live Split-Screen / PIP visual layout preview",
-                             {24, 150, 580, 300},
-                             {24, 150, 580, 300},
-                             true,
-                             true,
-                             l.active ? l.layout_type : "off",
-                             "region",
-                             std::to_string(l.screens.size()),
-                             ""});
-    ViewRegistry().Register({"multiview.running.list",
-                             "",
-                             "List",
-                             "Apps currently running in MultiView",
-                             {620, 150, 380, 180},
-                             {620, 150, 380, 180},
-                             false,
-                             true,
-                             "Running Apps",
-                             "list",
-                             std::to_string(model_->GetRunningApps().size()),
-                             ""});
-    ViewRegistry().Register(
-        {"multiview.supported.list",
-         "",
-         "List",
-         "Supported apps available for MultiView slots",
-         {620, 350, 380, 220},
-         {620, 350, 380, 220},
-         false,
-         true,
-         "Supported Apps",
-         "list",
-         std::to_string(model_->GetSupportedApps("slot2").size()),
-         ""});
+    AnnotateView(canvas, {"multiview.layout.preview", "LayoutPreview",
+                          "Live Split-Screen / PIP visual layout preview",
+                          l.active ? l.layout_type : "off", "region",
+                          std::to_string(l.screens.size())});
+    AnnotateView(run_card.Root(),
+                 {"multiview.running.list", "List",
+                  "Apps currently running in MultiView", "Running Apps", "list",
+                  std::to_string(model_->GetRunningApps().size())});
+    AnnotateView(
+        sup_card.Root(),
+        {"multiview.supported.list", "List",
+         "Supported apps available for MultiView slots", "Supported Apps",
+         "list", std::to_string(model_->GetSupportedApps("slot2").size())});
   }
 
   std::unique_ptr<multiview_domain::MultiviewModel> model_;
@@ -428,8 +374,6 @@ class MultiViewUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout preview_col_;
   StackLayout side_col_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

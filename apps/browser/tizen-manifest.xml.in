@@ -31,6 +31,5 @@
     <privileges>
         <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
         <privilege>http://tizen.org/privilege/datasharing</privilege>
-        <privilege>http://tizen.org/privilege/mediacontroller.client</privilege>
     </privileges>
 </manifest>

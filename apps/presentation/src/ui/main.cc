@@ -6,19 +6,17 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/presentation_model.h"
 #include "oneui_dali/components.h"
 #include "provider/presentation_fg_provider.h"
-#include "provider/presentation_view_provider.h"
 
 namespace {
 
@@ -48,12 +46,9 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
  public:
   PresentationUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kDark),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kDark) {
     ConfigureOneUi();
   }
-
-  ~PresentationUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -97,9 +92,8 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
           set->Keep(std::make_unique<presentation_domain::PresentationModel>(
               worker_store));
       set->Keep(std::make_unique<rpc_port::implview::stub::TizenActionView>())
-          .Listen(
-              std::make_shared<presentation_domain::PresentationViewFactory>(
-                  ViewRegistry()));
+          .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
+              ViewRegistry()));
       set
           ->Keep(std::make_unique<
                  rpc_port::implpresentation::stub::TizenActionPresentation>())
@@ -122,42 +116,17 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    PresentationUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
     }
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !overlay_slot_ || !history_slot_) return;
     const auto active = model_->ActiveNudge();
     const auto history = model_->History(5);
@@ -299,38 +268,19 @@ class PresentationUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"presentation.nudge.card",
-                             "",
-                             "Card",
-                             "Active nudge presentation overlay card",
-                             {24, 96, 976, 260},
-                             {24, 96, 976, 260},
-                             true,
-                             true,
-                             active.title,
-                             "dialog",
-                             std::to_string(active.contents.size()) + " items",
-                             ""});
-    ViewRegistry().Register({"presentation.history.list",
-                             "",
-                             "List",
-                             "Recent displayed nudge history",
-                             {24, 380, 976, 220},
-                             {24, 380, 976, 220},
-                             false,
-                             true,
-                             "History",
-                             "list",
-                             std::to_string(history.size()),
-                             ""});
+    AnnotateView(overlay_slot_,
+                 {"presentation.nudge.card", "Card",
+                  "Active nudge presentation overlay card", active.title,
+                  "dialog", std::to_string(active.contents.size()) + " items"});
+    AnnotateView(history_slot_, {"presentation.history.list", "List",
+                                 "Recent displayed nudge history", "History",
+                                 "list", std::to_string(history.size())});
   }
 
   std::unique_ptr<presentation_domain::PresentationModel> model_;
   std::unique_ptr<oneui_dali::OneUiScaffold> scaffold_;
   StackLayout overlay_slot_;
   StackLayout history_slot_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

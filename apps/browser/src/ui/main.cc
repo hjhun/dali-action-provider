@@ -7,21 +7,19 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/browser_model.h"
 #include "oneui_dali/components.h"
 #include "provider/browser_fg_provider.h"
-#include "provider/browser_view_provider.h"
 
 namespace {
 
@@ -57,12 +55,9 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
  public:
   BrowserUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~BrowserUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -142,7 +137,7 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
               std::make_unique<browser_domain::BrowserModel>(worker_store));
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<browser_domain::BrowserViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           set->Keep(std::make_unique<
                         rpc_port::implbrowser::stub::TizenActionBrowser>())
@@ -166,35 +161,10 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    BrowserUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   // Persistent search/URL field: built once so RefreshContent() never drops
   // in-progress typing.
   void BuildOmnibox() {
@@ -282,7 +252,7 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
     return pill;
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !tab_strip_ || !addr_bar_ || !page_col_ || !side_col_)
       return;
     const auto tabs = model_->GetTabs();
@@ -505,56 +475,23 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"browser.addressbar",
-                             "",
-                             "AddressBar",
+    AnnotateView(addr_bar_, {"browser.addressbar", "AddressBar",
                              "Browser URL bar with back/forward/refresh",
-                             {24, 140, 976, 56},
-                             {24, 140, 976, 56},
-                             true,
-                             true,
                              cur_tab ? cur_tab->page.url : "about:blank",
-                             "textbox",
-                             std::to_string(zoom) + "%",
-                             ""});
-    ViewRegistry().Register(
-        {"browser.omnibox.input",
-         "",
-         "SearchBar",
-         "Type a keyword to search or a URL to open, then Go",
-         {24, 200, 976, 48},
-         {24, 200, 976, 48},
-         false,
-         true,
-         "Search or type a URL",
-         "searchbox",
-         omni_input_ ? omni_input_.GetText().CStr() : "",
-         ""});
-    ViewRegistry().Register({"browser.page.surface",
-                             "",
-                             "WebPage",
-                             "Rendered page preview and embedded media player",
-                             {24, 210, 580, 360},
-                             {24, 210, 580, 360},
-                             false,
-                             true,
-                             cur_tab ? cur_tab->page.title : "Empty",
-                             "region",
-                             screen,
-                             ""});
-    ViewRegistry().Register(
-        {"browser.bookmarks.list",
-         "",
-         "List",
-         "Saved browser bookmarks",
-         {620, 210, 380, 200},
-         {620, 210, 380, 200},
-         false,
-         true,
-         "Bookmarks",
-         "list",
-         std::to_string(model_->SearchPageList("bookmark").size()),
-         ""});
+                             "textbox", std::to_string(zoom) + "%"});
+    AnnotateView(omni_input_,
+                 {"browser.omnibox.input", "SearchBar",
+                  "Type a keyword to search or a URL to open, then Go",
+                  "Search or type a URL", "searchbox",
+                  omni_input_ ? omni_input_.GetText().CStr() : ""});
+    AnnotateView(page_card,
+                 {"browser.page.surface", "WebPage",
+                  "Rendered page preview and embedded media player",
+                  cur_tab ? cur_tab->page.title : "Empty", "region", screen});
+    AnnotateView(bm_card.Root(),
+                 {"browser.bookmarks.list", "List", "Saved browser bookmarks",
+                  "Bookmarks", "list",
+                  std::to_string(model_->SearchPageList("bookmark").size())});
   }
 
   std::unique_ptr<browser_domain::BrowserModel> model_;
@@ -565,8 +502,6 @@ class BrowserUiApp final : public action_common::OneUiAppBase,
   StackLayout split_row_;
   StackLayout page_col_;
   StackLayout side_col_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

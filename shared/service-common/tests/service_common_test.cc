@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <filesystem>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <thread>
 
 #include "action_common/trace_log.h"
@@ -22,6 +24,7 @@ class DummyService : public ServiceAppBase {
   bool terminated = false;
   std::thread::id stub_thread;
   std::thread::id bridge_factory_thread;
+  std::string bridge_seen_state;
 
  protected:
   bool OnServiceCreate() override {
@@ -32,8 +35,9 @@ class DummyService : public ServiceAppBase {
       return std::make_shared<int>(1);
     });
     if (with_bridge_) {
-      EnablePluginBridge([this](action_common::StateStore&) {
+      EnablePluginBridge([this](action_common::StateStore& store) {
         bridge_factory_thread = std::this_thread::get_id();
+        bridge_seen_state = store.GetValue("svc.worker").value_or("");
         return plugin_common::PluginDispatchFn(
             [](const plugin_common::PluginRequest&) {
               return plugin_common::PluginResponse::Ok();
@@ -110,6 +114,24 @@ TEST(ServiceAppBaseTest, CreateFailureStopsWorkerAndPluginBridge) {
   std::filesystem::remove_all(dir);
 }
 
+TEST(ServiceAppBaseTest, PluginBridgeRunsOnItsOwnWorker) {
+  const auto dir =
+      std::filesystem::temp_directory_path() / "dali_action_svc_bridge_worker";
+  std::filesystem::remove_all(dir);
+  DummyService svc(true, true);
+  ASSERT_TRUE(svc.HandleCreate((dir / "state.db").string()));
+  EXPECT_TRUE(svc.IsPluginBridgeEnabled());
+  // A slow bridge caller must not block the TIDL stubs of the IPC worker.
+  EXPECT_NE(svc.bridge_factory_thread, std::thread::id());
+  EXPECT_NE(svc.bridge_factory_thread, svc.stub_thread);
+  // Both workers share the package state through their own connections.
+  EXPECT_EQ(svc.bridge_seen_state, "ready");
+  svc.HandleTerminate();
+  EXPECT_FALSE(svc.IsPluginBridgeEnabled());
+  EXPECT_FALSE(svc.IsIpcWorkerRunning());
+  std::filesystem::remove_all(dir);
+}
+
 TEST(ServiceAppBaseTest, CreateFailureClosesStore) {
   const auto dir =
       std::filesystem::temp_directory_path() / "dali_action_svc_fail_test";
@@ -125,15 +147,125 @@ TEST(ServiceAppBaseTest, CreateFailureClosesStore) {
   std::filesystem::remove_all(dir);
 }
 
-TEST(PluginBridgeServerTest, RejectsCallersWithUnknownCredentials) {
-  constexpr unsigned int kSelf = 5001;
-  EXPECT_TRUE(IsTrustedBridgePeer(true, 0, kSelf));
-  EXPECT_TRUE(IsTrustedBridgePeer(true, 301, kSelf));
-  EXPECT_TRUE(IsTrustedBridgePeer(true, kSelf, kSelf));
-  EXPECT_FALSE(IsTrustedBridgePeer(true, 5002, kSelf));
-  // rpc_port_get_peer_info() failure must not bypass the uid policy.
-  EXPECT_FALSE(IsTrustedBridgePeer(false, 0, kSelf));
-  EXPECT_FALSE(IsTrustedBridgePeer(false, kSelf, kSelf));
+BridgePeer Peer(uid_t uid) {
+  BridgePeer peer;
+  peer.known = true;
+  peer.pid = 4242;
+  peer.uid = uid;
+  peer.socket_fd = 7;
+  return peer;
+}
+
+BridgePeerVerifier VerifierWithLabel(std::string label) {
+  return BridgePeerVerifier(
+      [label](const BridgePeer&) -> std::string { return label; });
+}
+
+constexpr uid_t kAppFwUid = 301;
+
+TEST(BridgePeerVerifierTest, RejectsAnotherAppOfTheSameUser) {
+  const auto app = VerifierWithLabel("User::Pkg::org.example.other");
+  std::string reason;
+  EXPECT_FALSE(app.IsTrusted(Peer(getuid()), &reason));
+  EXPECT_FALSE(reason.empty());
+  EXPECT_FALSE(app.IsTrusted(Peer(5001)));
+}
+
+TEST(BridgePeerVerifierTest, RejectsRegularUserEvenWithSystemLabel) {
+  const auto system = VerifierWithLabel("System");
+  EXPECT_FALSE(system.IsTrusted(Peer(5001)));
+  EXPECT_FALSE(system.IsTrusted(Peer(getuid() == 0 ? 5001 : getuid())));
+}
+
+TEST(BridgePeerVerifierTest, AcceptsSystemLabeledLauncher) {
+  const auto system = VerifierWithLabel("System");
+  EXPECT_TRUE(system.IsTrusted(Peer(kAppFwUid)));
+  EXPECT_TRUE(system.IsTrusted(Peer(0)));
+}
+
+TEST(BridgePeerVerifierTest, RejectsLauncherUidWithoutExactSystemLabel) {
+  for (const char* label :
+       {"", "User", "System::Privileged", "SystemX", "User::Shell"}) {
+    EXPECT_FALSE(VerifierWithLabel(label).IsTrusted(Peer(kAppFwUid)))
+        << "label=" << label;
+  }
+  EXPECT_FALSE(BridgePeerVerifier(nullptr).IsTrusted(Peer(kAppFwUid)));
+}
+
+TEST(BridgePeerVerifierTest, RejectsUnknownCredentials) {
+  // rpc_port_get_peer_info() failure must not bypass the policy.
+  BridgePeer unknown = Peer(kAppFwUid);
+  unknown.known = false;
+  EXPECT_FALSE(VerifierWithLabel("System").IsTrusted(unknown));
+}
+
+TEST(BridgePeerVerifierTest, MissingSocketHasNoLabel) {
+  EXPECT_EQ(ReadSocketPeerLabel(BridgePeer{}), "");
+}
+
+TEST(PluginBridgeServerTest, AuthorizesThroughItsVerifier) {
+  const PluginBridgeServer trusted({}, kDefaultPluginBridgePort,
+                                   VerifierWithLabel("System"));
+  EXPECT_TRUE(trusted.AuthorizePeer(Peer(kAppFwUid)));
+  const PluginBridgeServer untrusted({}, kDefaultPluginBridgePort,
+                                     VerifierWithLabel("User::Pkg::other"));
+  EXPECT_FALSE(untrusted.AuthorizePeer(Peer(getuid())));
+  EXPECT_FALSE(untrusted.AuthorizePeer(Peer(kAppFwUid)));
+}
+
+TEST(PluginBridgeServerTest, RejectsOversizedPayloadBeforeDispatch) {
+  int calls = 0;
+  const PluginBridgeServer server(
+      [&calls](const plugin_common::PluginRequest&) {
+        ++calls;
+        return plugin_common::PluginResponse::Ok();
+      });
+  const std::string action = "echo";
+  const std::string prefix = R"({"v":")";
+  const std::string suffix = R"("})";
+  const auto args_of_size = [&](std::size_t size) {
+    return prefix + std::string(size - prefix.size() - suffix.size(), 'a') +
+           suffix;
+  };
+
+  // Exactly at the limit is accepted; the limit covers all three fields.
+  const std::size_t room = kMaxBridgePayloadBytes - action.size();
+  EXPECT_TRUE(server.HandlePayload(action, args_of_size(room), "").success);
+  EXPECT_EQ(calls, 1);
+
+  const auto over = server.HandlePayload(action, args_of_size(room + 1), "");
+  EXPECT_FALSE(over.success);
+  EXPECT_NE(over.reason.find("too large"), std::string::npos);
+  EXPECT_FALSE(server.HandlePayload(action, args_of_size(room), "{}").success);
+  EXPECT_FALSE(
+      server.HandlePayload(std::string(kMaxBridgePayloadBytes + 1, 'n'), "", "")
+          .success);
+  EXPECT_EQ(calls, 1);
+}
+
+TEST(PluginBridgeServerTest, ChecksTheParcelBeforeReadingItsStrings) {
+  // Three strings of 256 KiB in total, each with a 32-bit length and a NUL.
+  constexpr std::size_t kLargest = 256 * 1024 + 3 * (4 + 1);
+  EXPECT_TRUE(PluginBridgeServer::AcceptsParcelSize(0));
+  EXPECT_TRUE(PluginBridgeServer::AcceptsParcelSize(kLargest));
+  EXPECT_FALSE(PluginBridgeServer::AcceptsParcelSize(kLargest + 1));
+}
+
+TEST(PluginBridgeServerTest, RejectsMalformedAndDeeplyNestedJson) {
+  int calls = 0;
+  const PluginBridgeServer server(
+      [&calls](const plugin_common::PluginRequest&) {
+        ++calls;
+        return plugin_common::PluginResponse::Ok();
+      });
+  EXPECT_FALSE(server.HandlePayload("", "{}", "").success);
+  EXPECT_FALSE(server.HandlePayload("echo", "{", "").success);
+  // jsoncpp throws past its nesting limit; that must not escape to rpc-port.
+  EXPECT_NO_THROW({
+    EXPECT_FALSE(
+        server.HandlePayload("echo", std::string(5000, '['), "").success);
+  });
+  EXPECT_EQ(calls, 0);
 }
 
 TEST(PluginBridgeServerTest, DispatchSuccessAndException) {

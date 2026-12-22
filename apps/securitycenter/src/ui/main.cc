@@ -1,4 +1,5 @@
 #include <app_control.h>
+#include <app_control_internal.h>
 #include <dali-ui-components/public-api/switch.h>
 #include <dali-ui-components/public-api/text-button.h>
 #include <dali-ui-foundation/public-api/layouts/layout-types.h>
@@ -8,20 +9,18 @@
 #include <dali-ui-foundation/public-api/views/text-controls/label.h>
 #include <dali/public-api/signals/connection-tracker.h>
 #include <dlog.h>
-#include <glib.h>
 
-#include <atomic>
 #include <cstdlib>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "action_common/annotated_view_service.h"
 #include "action_common/oneui_app_base.h"
 #include "action_common/trace_log.h"
 #include "model/securitycenter_model.h"
 #include "oneui_dali/components.h"
-#include "provider/securitycenter_view_provider.h"
 
 namespace {
 
@@ -46,17 +45,27 @@ UiColor Hex(unsigned int rgb, float a = 1.0f) {
                  static_cast<float>(rgb & 0xFF) / 255.0f, a);
 }
 
+// Returns an extra of an app control, or an empty string when it is absent.
+std::string ReadExtra(app_control_h control, const char* key) {
+  char* raw = nullptr;
+  if (app_control_get_extra_data(control, key, &raw) !=
+          APP_CONTROL_ERROR_NONE ||
+      raw == nullptr) {
+    return {};
+  }
+  std::string value(raw);
+  std::free(raw);
+  return value;
+}
+
 class SecuritycenterUiApp final : public action_common::OneUiAppBase,
                                   public Dali::ConnectionTracker {
  public:
   SecuritycenterUiApp(int argc, char** argv)
       : action_common::OneUiAppBase(argc, argv, kPkgId,
-                                    oneui_dali::OneUiTheme::kLight),
-        alive_(std::make_shared<std::atomic<bool>>(true)) {
+                                    oneui_dali::OneUiTheme::kLight) {
     ConfigureOneUi();
   }
-
-  ~SecuritycenterUiApp() override { alive_->store(false); }
 
  protected:
   bool OnUiCreate() override {
@@ -105,8 +114,7 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
           auto set = std::make_shared<action_common::TidlBindingSet>();
           set->Keep(
                  std::make_unique<rpc_port::implview::stub::TizenActionView>())
-              .Listen(std::make_shared<
-                      securitycenter_domain::SecuritycenterViewFactory>(
+              .Listen(std::make_shared<action_common::AnnotatedViewProvider>(
                   ViewRegistry()));
           return set;
         });
@@ -119,11 +127,6 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
     return true;
   }
 
-  void OnTerminate() override {
-    alive_->store(false);
-    action_common::OneUiAppBase::OnTerminate();
-  }
-
   void OnExternalStateChanged() override { ScheduleRefresh(); }
   void OnLocaleUpdated() override { ScheduleRefresh(); }
 
@@ -131,37 +134,26 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
     action_common::OneUiAppBase::OnControl(control);
     if (!control || !model_) return;
 
-    std::string act;
-    std::string app_name;
-    char* raw = nullptr;
-    if (app_control_get_extra_data(control, "action", &raw) ==
-            APP_CONTROL_ERROR_NONE &&
-        raw != nullptr) {
-      act = raw;
-      std::free(raw);
-    }
-    raw = nullptr;
-    if (app_control_get_extra_data(control, "AppName", &raw) ==
-            APP_CONTROL_ERROR_NONE &&
-        raw != nullptr) {
-      app_name = raw;
-      std::free(raw);
-    }
+    // The Action framework sends the name as APP_CONTROL_ACTION_NAME; "action"
+    // serves direct launches such as launch_app.
+    std::string act = ReadExtra(control, APP_CONTROL_ACTION_NAME);
+    if (act.empty()) act = ReadExtra(control, "action");
     if (act.empty()) return;
+    const std::string app_name = ReadExtra(control, "AppName");
 
     const auto r = model_->HandleAppControl(act, app_name);
     dlog_print(DLOG_INFO, kLogTag,
-               "AppControl %s (AppName=%s) -> ok=%d panel=%s", act.c_str(),
-               app_name.c_str(), r.success ? 1 : 0, r.panel.c_str());
+               "AppControl %s (AppName=%s) -> ok=%d panel=%s",
+               action_common::SanitizeTraceValue(act).c_str(),
+               action_common::SanitizeTraceValue(app_name).c_str(),
+               r.success ? 1 : 0, r.panel.c_str());
 
     app_control_h reply = nullptr;
     if (app_control_create(&reply) == APP_CONTROL_ERROR_NONE && reply) {
       const std::string json =
-          r.success ? (R"({"return":{"Success":true,"Reason":""},"panel":")" +
-                       r.panel + R"("})")
-                    : (R"({"return":{"Success":false,"Reason":")" + r.reason +
-                       R"("}})");
-      app_control_add_extra_data(reply, "__K_ACTION_RESULT", json.c_str());
+          securitycenter_domain::SerializeAppControlResult(r);
+      app_control_add_extra_data(reply, APP_CONTROL_ACTION_RESULT,
+                                 json.c_str());
       app_control_reply_to_launch_request(reply, control,
                                           APP_CONTROL_RESULT_SUCCEEDED);
       app_control_destroy(reply);
@@ -170,26 +162,6 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
   }
 
  private:
-  struct IdleRefreshCtx {
-    std::shared_ptr<std::atomic<bool>> alive;
-    SecuritycenterUiApp* self;
-  };
-
-  void ScheduleRefresh() {
-    if (refresh_pending_.exchange(true)) return;
-    auto* ctx = new IdleRefreshCtx{alive_, this};
-    g_idle_add(
-        [](gpointer data) -> gboolean {
-          std::unique_ptr<IdleRefreshCtx> c(static_cast<IdleRefreshCtx*>(data));
-          if (c->alive && c->alive->load() && c->self) {
-            c->self->refresh_pending_.store(false);
-            c->self->RefreshContent();
-          }
-          return G_SOURCE_REMOVE;
-        },
-        ctx);
-  }
-
   void ClearChildren(StackLayout layout) {
     while (layout.GetChildCount() > 0) {
       layout.Remove(layout.GetChildAt(0));
@@ -232,7 +204,7 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
     panel_slot_.Add(card.Root());
   }
 
-  void RefreshContent() {
+  void RefreshContent() override {
     if (!model_ || !tab_bar_ || !hero_slot_ || !panel_slot_) return;
     const std::string panel = model_->ActivePanel();
     const std::string selected = model_->SelectedApp();
@@ -305,7 +277,10 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
         row.Toggle().SelectionChangedSignal().Connect(
             this, [this, name = p.app_name, is_cam](Dali::Ui::View, bool sel,
                                                     Dali::Ui::InputEvent) {
-              action_common::TraceUiSwitch("securitycenter." + std::string(is_cam ? "camera." : "mic.") + name, sel);
+              action_common::TraceUiSwitch(
+                  "securitycenter." + std::string(is_cam ? "camera." : "mic.") +
+                      name,
+                  sel);
               if (is_cam) {
                 model_->SetCameraPermission(name, sel);
               } else {
@@ -353,30 +328,12 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
     // Publish the rebuilt list atomically to TIDL worker-thread readers.
     const auto view_rebuild = ViewRegistry().Rebuild();
     ViewRegistry().Clear();
-    ViewRegistry().Register({"securitycenter.status.hero",
-                             "",
-                             "Card",
-                             "Samsung Knox device security status overview",
-                             {24, 96, 976, 128},
-                             {24, 96, 976, 128},
-                             true,
-                             true,
-                             "All Devices Secured",
-                             "status",
-                             "100%",
-                             ""});
-    ViewRegistry().Register({"securitycenter.active.panel",
-                             "",
-                             "Panel",
-                             "Active security center detail panel",
-                             {24, 244, 976, 360},
-                             {24, 244, 976, 360},
-                             false,
-                             true,
-                             panel,
-                             "region",
-                             selected,
-                             ""});
+    AnnotateView(hero_slot_, {"securitycenter.status.hero", "Card",
+                              "Samsung Knox device security status overview",
+                              "All Devices Secured", "status", "100%"});
+    AnnotateView(panel_slot_, {"securitycenter.active.panel", "Panel",
+                               "Active security center detail panel", panel,
+                               "region", selected});
   }
 
   std::unique_ptr<securitycenter_domain::SecuritycenterModel> model_;
@@ -384,8 +341,6 @@ class SecuritycenterUiApp final : public action_common::OneUiAppBase,
   StackLayout tab_bar_;
   StackLayout hero_slot_;
   StackLayout panel_slot_;
-  std::atomic<bool> refresh_pending_{false};
-  std::shared_ptr<std::atomic<bool>> alive_;
 };
 
 }  // namespace

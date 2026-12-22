@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
+from host_paths import catalog_dir
 from package_tpk import sign_directory, zip_directory
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -54,26 +55,26 @@ def main() -> int:
     parser.add_argument(
         "--catalog-dir",
         type=Path,
-        default=Path("/home/hjhun/samba/agent/workspace/tizen-action/default-actions"),
+        default=None,
+        help="Action catalog (default: ACTION_CATALOG_DIR)",
     )
-    parser.add_argument(
-        "--pkgid", default="org.tizen.action-catalog"
-    )
+    parser.add_argument("--pkgid", default="org.tizen.action-catalog")
     parser.add_argument("--version", default="1.13.2")
     parser.add_argument("--res-version", default="2.0.0")
     parser.add_argument("--profile", default="action-provider-test-platform")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--scratch-dir", type=Path, default=None)
     args = parser.parse_args()
+    catalog = catalog_dir(args.catalog_dir)
 
-    entity_files = sorted((args.catalog_dir / "entities").glob("*.entity"))
-    category_files = sorted((args.catalog_dir / "categories").glob("*.category"))
-    action_files = sorted((args.catalog_dir / "actions").glob("*.action"))
-    seq_file = args.catalog_dir / "action.seq"
+    entity_files = sorted((catalog / "entities").glob("*.entity"))
+    category_files = sorted((catalog / "categories").glob("*.category"))
+    action_files = sorted((catalog / "actions").glob("*.action"))
+    seq_file = catalog / "action.seq"
     if not seq_file.is_file():
         raise FileNotFoundError(f"Missing action.seq: {seq_file}")
     if not entity_files or not category_files or not action_files:
-        raise RuntimeError(f"Incomplete catalog dir: {args.catalog_dir}")
+        raise RuntimeError(f"Incomplete catalog dir: {catalog}")
 
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     manifest_text = build_manifest(

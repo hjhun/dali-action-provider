@@ -2,6 +2,7 @@
   "name": "Tv_Tizen.Action.AppControl.Settings_SetMagnificationZoom",
   "type": "appControl",
   "category": "Tizen.Action.Settings",
+  "operation": "write",
   "description": "Set the magnification screen zoom percentage from 110% to 200%, or use 100% to disable magnification and terminate the Graphic Zoom application",
   "inputSchema": {
     "type": "object",
