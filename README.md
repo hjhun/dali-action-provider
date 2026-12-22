@@ -126,6 +126,7 @@ python3 scripts/verify_artifacts.py --dist-dir dist/armv7l --arch armv7l
   - [아키텍처 설계](docs/architecture.md)
   - [빌드·서명·패키징 가이드](docs/build-and-packaging.md)
   - [전체 25개 패키지·액션 카탈로그](docs/apps-catalog.md)
+  - [앱별 가이드 및 스크린샷 (25개 패키지)](docs/apps/README.md) (`docs/apps/*.md` + `docs/apps/images/*.png`)
   - [Composite Actions 샘플 가이드](docs/composite-actions-guide.md) (`composite-rpk/`, `Tv_Tizen.Action.Composite_*` 3종)
 - **사전 빌드 패키지**:
   - `packages/x86_64/` (27개: TPK 22 + Plugin RPK 3 + 카탈로그 RPK 1 + Composite RPK 1)

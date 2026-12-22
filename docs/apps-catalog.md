@@ -1,6 +1,7 @@
 # 전체 패키지 및 액션 카탈로그 (25개 패키지 + 카탈로그 RPK)
 
 본 문서는 저장소의 실제 `tizen-manifest.xml.in`과 `.action` 스키마 파일로부터 추출한 전체 25개 패키지의 정확한 액션·플러그인·`AppControl`·`Common_View`·UI 구성 요약입니다.
+각 앱별 스크린샷과 상세 액션·실행 예시는 [앱별 가이드 디렉토리](apps/README.md)를 참고하세요.
 
 > **ID 규칙**: 모든 패키지 ID와 앱 ID는 `org.tizen.<name>`(서비스 앱은 `org.tizen.<name>.service`)입니다. 이전 `dali.` 세그먼트가 포함된 표기는 `verification/wave*.md`의 이력 문서에만 남아 있습니다([전환 보고서](../verification/armv7l-and-id-rename.md)).
 
