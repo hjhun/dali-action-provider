@@ -540,6 +540,60 @@ TEST(StateStoreTest, KeyThatCannotBeBoundIsAFailedRead) {
   EXPECT_EQ(value, "v");
 }
 
+TEST(StateStoreTest, WriteOrDeleteThatCannotBeBoundFailsAndPreservesState) {
+  StateStore store;
+  ASSERT_TRUE(store.Open(":memory:"));
+  const std::string long_key(65, 'x');
+  ASSERT_TRUE(store.SetValue("k", "v"));
+  ASSERT_TRUE(store.SetValue(long_key, "keep"));
+  const uint64_t gen_before = store.Generation();
+
+  const int prev_limit = sqlite3_limit(store.Handle(), SQLITE_LIMIT_LENGTH, 64);
+
+  // SetValue with unbindable key must fail and roll back without inserting
+  // NULL.
+  EXPECT_FALSE(store.SetValue(long_key, "new"));
+  EXPECT_NE(store.LastError().find("too big"), std::string::npos)
+      << store.LastError();
+  EXPECT_EQ(store.Generation(), gen_before);
+
+  // SetValue with unbindable value must fail and preserve the existing row.
+  EXPECT_FALSE(store.SetValue("k", std::string(65, 'v')));
+  EXPECT_NE(store.LastError().find("too big"), std::string::npos)
+      << store.LastError();
+  EXPECT_EQ(store.Generation(), gen_before);
+
+  // DeleteValue with unbindable key must fail and preserve the existing row.
+  EXPECT_FALSE(store.DeleteValue(long_key));
+  EXPECT_NE(store.LastError().find("too big"), std::string::npos)
+      << store.LastError();
+  EXPECT_EQ(store.Generation(), gen_before);
+
+  sqlite3_limit(store.Handle(), SQLITE_LIMIT_LENGTH, prev_limit);
+
+  // Existing rows are preserved and no NULL-key row was inserted.
+  EXPECT_EQ(store.GetValue("k"), "v");
+  EXPECT_EQ(store.GetValue(long_key), "keep");
+  sqlite3_stmt* stmt = nullptr;
+  ASSERT_EQ(
+      sqlite3_prepare_v2(store.Handle(),
+                         "SELECT COUNT(*) FROM kv_store WHERE key IS NULL;", -1,
+                         &stmt, nullptr),
+      SQLITE_OK);
+  const int step_rc = sqlite3_step(stmt);
+  const int null_rows =
+      step_rc == SQLITE_ROW ? sqlite3_column_int(stmt, 0) : -1;
+  sqlite3_finalize(stmt);
+  ASSERT_EQ(step_rc, SQLITE_ROW);
+  EXPECT_EQ(null_rows, 0);
+
+  // Connection remains usable and normal set/delete (including missing key)
+  // work.
+  EXPECT_TRUE(store.SetValue("k2", "v2"));
+  EXPECT_EQ(store.GetValue("k2"), "v2");
+  EXPECT_TRUE(store.DeleteValue("missing"));
+}
+
 TEST(ExternalChangeDetectorTest, IgnoresOwnCommitsAndSeesOthers) {
   const auto dir =
       std::filesystem::temp_directory_path() / "dali_action_change_test";

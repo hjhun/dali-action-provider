@@ -3,6 +3,12 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <sqlite3.h>
+#if defined(__GNUC__) || defined(__clang__)
+// Turn ignored sqlite3_bind_text() results in this TU into compile errors.
+extern "C" SQLITE_API int sqlite3_bind_text(sqlite3_stmt*, int, const char*,
+                                            int, void (*)(void*))
+    __attribute__((warn_unused_result));
+#endif
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -303,10 +309,16 @@ bool StateStore::SetValue(const std::string& key, const std::string& value) {
           s.last_error_ = sqlite3_errmsg(s.db_);
           return false;
         }
-        sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
-                          SQLITE_TRANSIENT);
-        sqlite3_bind_text(stmt, 2, value.c_str(),
-                          static_cast<int>(value.size()), SQLITE_TRANSIENT);
+        if (sqlite3_bind_text(stmt, 1, key.c_str(),
+                              static_cast<int>(key.size()),
+                              SQLITE_TRANSIENT) != SQLITE_OK ||
+            sqlite3_bind_text(stmt, 2, value.c_str(),
+                              static_cast<int>(value.size()),
+                              SQLITE_TRANSIENT) != SQLITE_OK) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          sqlite3_finalize(stmt);
+          return false;
+        }
         const int rc = sqlite3_step(stmt);
         sqlite3_finalize(stmt);
         if (rc != SQLITE_DONE) {
@@ -344,8 +356,13 @@ bool StateStore::DeleteValue(const std::string& key) {
           s.last_error_ = sqlite3_errmsg(s.db_);
           return false;
         }
-        sqlite3_bind_text(stmt, 1, key.c_str(), static_cast<int>(key.size()),
-                          SQLITE_TRANSIENT);
+        if (sqlite3_bind_text(stmt, 1, key.c_str(),
+                              static_cast<int>(key.size()),
+                              SQLITE_TRANSIENT) != SQLITE_OK) {
+          s.last_error_ = sqlite3_errmsg(s.db_);
+          sqlite3_finalize(stmt);
+          return false;
+        }
         const int rc = sqlite3_step(stmt);
         sqlite3_finalize(stmt);
         if (rc != SQLITE_DONE) {
